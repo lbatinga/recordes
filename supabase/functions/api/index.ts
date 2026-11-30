@@ -11,7 +11,7 @@ const APP_ORIGIN = 'https://recordes-pi.vercel.app';
 const OTHER_ORIGINS = ['https://lbatinga.github.io', 'http://localhost:8080', 'http://127.0.0.1:8080'];
 const STRAVA = 'https://www.strava.com/api/v3';
 const COLS = ['efforts', 'config'];
-const PROTECTED_CONFIG = ['partner', 'weights', 'push', 'live', 'coach'];
+const PROTECTED_CONFIG = ['partner', 'weights', 'push', 'live', 'coach', 'errors'];
 const FN_URL = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
 const APP_URL = 'https://recordes-pi.vercel.app/';
 // Accounts that can open the Conferência screen (read-only view of their own group).
@@ -801,7 +801,7 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
     const [aths, docs] = await Promise.all([
       sb.from('athletes').select('athlete_id, firstname').in('athlete_id', ids),
       sb.from('docs').select('athlete_id, id, data, updated_at').in('athlete_id', ids).eq('col', 'config')
-        .in('id', ['summary', 'live', 'races', 'metas', 'pauses', 'push']),
+        .in('id', ['summary', 'live', 'races', 'metas', 'pauses', 'push', 'errors']),
     ]);
     // deno-lint-ignore no-explicit-any
     const doc = (pid: number, id: string): any => (docs.data ?? []).find((r) => Number(r.athlete_id) === pid && r.id === id)?.data ?? null;
@@ -825,9 +825,31 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
         summary: sm, live_at: m.live_at, races, goals,
         pauses: Object.keys(doc(pid, 'pauses')?.weeks ?? {}),
         push: Array.isArray(doc(pid, 'push')?.subs) ? doc(pid, 'push').subs.length : 0,
+        // deno-lint-ignore no-explicit-any
+        errors: (Array.isArray(doc(pid, 'errors')?.items) ? doc(pid, 'errors').items : []).map((x: any) => ({ msg: x.msg, page: x.page, src: x.src, line: x.line, ver: x.ver, n: x.n, last: x.last })),
       };
     });
     return json(req, { people });
+  }
+  if (path === '/log' && req.method === 'POST') {
+    // Errors the app hit on this person's phone (window.onerror / unhandled promise). Kept in
+    // config/errors, grouped by message and place, last 30 kinds; read only by the Conferência.
+    const b = await req.json().catch(() => ({}));
+    const cut = (v: unknown, n: number) => String(v ?? '').replace(/[\u0000-\u001f]+/g, ' ').slice(0, n);
+    const msg = cut(b?.msg, 300);
+    if (!msg) throw new HttpError(400, 'bad_request');
+    const e = { msg, src: cut(b?.src, 80), line: Number(b?.line) || 0, page: cut(b?.page, 20), ver: cut(b?.ver, 20), stack: cut(b?.stack, 600) };
+    const k = e.page + '|' + e.src + '|' + e.line + '|' + e.msg;
+    const now = new Date().toISOString();
+    const cur = (await configDoc(aid, 'errors'))?.data;
+    // deno-lint-ignore no-explicit-any
+    const items: any[] = Array.isArray(cur?.items) ? cur.items : [];
+    const hit = items.find((x) => x?.k === k);
+    if (hit) { hit.n = (Number(hit.n) || 1) + 1; hit.last = now; hit.ver = e.ver; hit.stack = e.stack; }
+    else items.push({ k, ...e, n: 1, first: now, last: now });
+    items.sort((x, y) => (x.last < y.last ? 1 : -1));
+    await sb.from('docs').upsert({ athlete_id: aid, col: 'config', id: 'errors', data: { items: items.slice(0, 30) }, updated_at: now });
+    return json(req, { ok: true });
   }
   if (path === '/logout' && req.method === 'POST') {
     const tok = req.headers.get('x-session') ?? '';

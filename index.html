@@ -1025,7 +1025,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-11-27a';
+  var APP_VER = '2026-11-30a';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -3607,6 +3607,38 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     return j;
   }
 
+  /* Errors on the phone go to the server (config/errors), so the Conferência shows them without anyone
+     having to report. Only this app's own code (index.html and treino.html), at most 5 per open, each
+     kind once; network and Strava limits are not bugs and stay out. */
+  var errSent = {}, errCount = 0;
+  function reportError(page, msg, src, line, stack){
+    try {
+      msg = String(msg || '').slice(0, 300);
+      if (!session || !msg || errCount >= 5 || /^Script error\.?$/i.test(msg)) return;
+      src = String(src || '');
+      if (src && src.indexOf(location.origin) !== 0) return;
+      src = src.replace(location.origin, '').replace(/[?#].*$/, '') || '/';
+      var k = page + '|' + src + '|' + line + '|' + msg;
+      if (errSent[k]) return;
+      errSent[k] = 1; errCount++;
+      apiFetch('/log', { method: 'POST', body: { msg: msg, src: src, line: Number(line) || 0, page: page, ver: APP_VER, stack: String(stack || '').slice(0, 600) }, keepalive: true }).catch(function(){});
+    } catch (e) {}
+  }
+  function watchErrors(w, page){
+    try {
+      w.addEventListener('error', function(ev){
+        if (!ev || !ev.message) return; // resource load failures (images) have no message
+        reportError(page, ev.message, ev.filename, ev.lineno, ev.error && ev.error.stack);
+      });
+      w.addEventListener('unhandledrejection', function(ev){
+        var r = ev && ev.reason;
+        if (r && typeof r === 'object' && !(r instanceof Error) && r.code) return; // apiFetch errors: network, rate limit, session
+        reportError(page, (r && r.message) || String(r), (r && r.fileName) || w.location.href, r && r.lineNumber, r && r.stack);
+      });
+    } catch (e) {}
+  }
+  watchErrors(window, 'app');
+
   var putQueue = {}, putTimer = null;
   function putDoc(col, id, data){
     putQueue[col + '/' + id] = { col: col, id: String(id), data: data };
@@ -3991,6 +4023,9 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         if (r.date < today && atIso > r.date && !past[r.date]) alerts.push('<strong>' + nm + ':</strong> ' + lbl + ' não aparece como prova. A atividade foi marcada como Prova no Strava?');
       });
     });
+    var errDays = 14, errLim = new Date(Date.now() - errDays * 86400000).toISOString();
+    var recentErr = function(p){ return (p.errors || []).filter(function(e){ return e.last >= errLim; }); };
+    all.forEach(function(p){ var n = recentErr(p).length; if (n) alerts.push('<strong>' + name(p) + ':</strong> ' + n + (n === 1 ? ' erro' : ' erros') + ' no app nos últimos ' + errDays + ' dias (lista no fim)'); });
     Object.keys(noTime).forEach(function(k){ alerts.unshift('<strong>' + k + ':</strong> sem horário de largada (' + joinPt(noTime[k]) + ')'); });
     if (oldApp.length) alerts.push('<strong>' + joinPt(oldApp) + ':</strong> app em versão antiga (atualiza quando ' + (oldApp.length > 1 ? 'abrirem' : 'abrir') + ')');
 
@@ -4049,6 +4084,14 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         return 'até ' + fmtTime(g.hi) + '<span class="adm-sub">base ' + fmtTime(g.baseT) + '<br>recorde ' + (rg && rg.obj ? fmtTime(rg.obj) : '--') + '</span>';
       }));
     }).join(''), 'adm-narrow');
+    var errHtml = all.map(function(p){
+      var es = recentErr(p); if (!es.length) return '';
+      return '<li><strong>' + name(p) + '</strong><ul>' + es.map(function(e){
+        return '<li>' + esc(e.msg) + '<span class="adm-sub">' + (e.page === 'treino' ? 'Treino do dia' : 'app') + (e.line ? ' · linha ' + e.line : '') +
+          ' · versão ' + esc(e.ver || '?') + ' · ' + (e.n > 1 ? e.n + ' vezes, última ' : '') + admWhen(Date.parse(e.last)) + '</span></li>';
+      }).join('') + '</ul></li>';
+    }).join('');
+    if (errHtml) html += '<p class="adm-tag">Erros no app (' + errDays + ' dias)</p><ul class="adm-box hq-li">' + errHtml + '</ul>';
     html += '<p class="adm-note">O placar de cada um está na aba Grupo.</p>';
     return html;
   }
@@ -5952,7 +5995,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   var czOpenedAt = null;
   function openCoach(){
     var lay = $('#coach'), fr = $('#coach-frame');
-    if (!fr.getAttribute('src')) fr.setAttribute('src', 'treino.html');
+    if (!fr.getAttribute('src')) {
+      fr.addEventListener('load', function(){ try { if (!fr.contentWindow.__errWatch) { fr.contentWindow.__errWatch = 1; watchErrors(fr.contentWindow, 'treino'); } } catch (e) {} });
+      fr.setAttribute('src', 'treino.html');
+    }
     lay.hidden = false; document.body.classList.add('coach-open');
     if (!history.state || !history.state.coach) { try { history.pushState({ coach: 1 }, ''); } catch (e) {} }
     czOpenedAt = document.activeElement;
