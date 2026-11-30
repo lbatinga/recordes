@@ -55,12 +55,28 @@ test('prova de até 3 km: só R na véspera e 1 R depois; treino segue normal, s
   assert.equal(t.ev('aVariant("2026-11-17", "A")'), 'normal');
 });
 
-test('musculação: só depois do B e do C, só depois da Santander, e sem perna nos 6 dias antes de prova', () => {
+test('ficha da academia: perna só no A normal e no C, fora da janela antes da prova; nada no L, A leve, descanso, véspera e prova; F no dia seguinte à prova', () => {
   const t = loadTreino(HOJE, { rests: BASE.rests, races: [{ d: '2026-11-21', name: 'S', km: 5 }, { d: '2026-12-13', name: 'N', km: 5 }] });
-  const g = (d, tp) => t.ev(`gymOn("${d}", "${tp}")`);
-  assert.equal(g('2026-11-14', 'B'), false); assert.equal(g('2026-11-26', 'B'), true); assert.equal(g('2026-11-28', 'C'), true);
-  assert.equal(g('2026-11-24', 'L'), false); assert.equal(g('2026-12-05', 'A'), false);
-  assert.equal(g('2026-12-07', 'B'), false); assert.equal(g('2026-12-06', 'B'), true);
+  const plan = t.plan('2026-12-20');
+  t.ev('globalThis.__p = ' + JSON.stringify(plan));
+  const f = t.json('fichaPlan(globalThis.__p, "2026-12-20")');
+  const dias = Object.keys(f).sort();
+  assert.ok(dias.length >= 8, 'tem ficha marcada no período (' + dias.length + ')');
+  const legs = (k) => k === 'C' || k === 'E';
+  dias.forEach((d) => {
+    const tp = plan[d], k = f[d].k;
+    assert.ok(!['L', 'A3', 'race', 'off', 'eve', 'auto'].includes(tp), d + ': ficha num dia ' + tp);
+    if (legs(k)) {
+      assert.ok(tp === 'A' || tp === 'C', d + ': perna num dia ' + tp);
+      assert.equal(t.ev('legBlocked("' + d + '")'), false, d + ': perna na janela antes da prova');
+    } else assert.ok(['R', 'Rk', 'B'].includes(tp), d + ': parte de cima num dia ' + tp);
+  });
+  // primeiras 4 semanas: nada nos 3 dias antes da Santander
+  ['2026-11-18', '2026-11-19', '2026-11-20'].forEach((d) => assert.ok(!f[d], d + ': ficha colada na prova'));
+  // dia seguinte à prova, se houver ficha, é a F
+  if (f['2026-11-22']) assert.equal(f['2026-11-22'].k, 'F');
+  // perna nunca nos 6 dias antes da prova de 13/12 (prova de 5 km)
+  for (let d = '2026-12-07'; d <= '2026-12-13'; d = t.ev('addDays("' + d + '", 1)')) assert.ok(!(f[d] && legs(f[d].k)), d + ': perna na semana da prova');
 });
 
 test('joelho: o próximo forte vira R e nada sobe de degrau por 7 dias', () => {

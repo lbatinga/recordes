@@ -18,7 +18,7 @@ test('previsão guardada há mais de 3 horas é buscada de novo, mostrando a ant
   assert.match(app.ev(`raceForecast(${PROVA}, 9)`), /^31°C/, 'mostra a guardada na hora');
   assert.equal(app.ev('__pedidos'), 1);
   await espera(); await espera();
-  assert.match(app.ev(`raceForecast(${PROVA}, 9)`), /^27°C, umidade 80% · atualizada hoje às 12h00$/);
+  assert.match(app.ev(`raceForecast(${PROVA}, 9)`), /^27°C, umidade 80%, chuva 10% · atualizada hoje às 12h00$/);
   assert.equal(app.ev('__pedidos'), 1, 'recém-buscada: não pergunta de novo');
 });
 
@@ -26,7 +26,7 @@ test('previsão antiga sem data de busca (versões anteriores do app) também é
   const app = loadApp('2026-11-12T12:00:00');
   comRede(app, 26);
   app.ev('wx["h|2026-11-21|20|-9.67,-35.74"] = { t: 33, rh: 60, f: 33, p: 0 }');
-  assert.match(app.ev(`raceForecast(${PROVA}, 9)`), /^33°C, umidade 60%$/);
+  assert.match(app.ev(`raceForecast(${PROVA}, 9)`), /^33°C, umidade 60%, chuva 0%$/);
   await espera(); await espera();
   assert.match(app.ev(`raceForecast(${PROVA}, 9)`), /^26°C/);
 });
