@@ -16,7 +16,7 @@ function rows(extraLuc = []) {
     { id: 198345941, name: 'Lidiane', s: { pastRaces: LID } },
     { id: 2042337709, name: 'Luiz', s: { pastRaces: LUIZ } }];
   const h = app.ev('top5k(' + JSON.stringify(people) + ', personColors(' + JSON.stringify(people) + '))');
-  return [...h.matchAll(/<li( class="pb"[^>]*)?>(.*?)<\/li>/g)].map((m) => ({ pb: !!m[1], txt: m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }));
+  return [...h.matchAll(/<li( class="pb")? style="[^"]*">(.*?)<\/li>/g)].map((m) => ({ pb: !!m[1], txt: m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }));
 }
 
 test('só provas oficiais de 5 km, do mais rápido ao mais lento, com ano no nome', () => {
@@ -31,6 +31,17 @@ test('só provas oficiais de 5 km, do mais rápido ao mais lento, com ano no nom
 test('o melhor de cada um fica em cor (um por pessoa)', () => {
   const r = rows();
   assert.deepEqual(r.map((x, i) => x.pb ? i + 1 : 0).filter(Boolean), [1, 2, 3]);
+});
+
+test('contagem no rodapé: quantas vezes cada um aparece, de quem tem mais pra quem tem menos', () => {
+  const app = loadApp('2026-12-02T18:00:00');
+  const people = [
+    { id: 3938024, name: 'Lucas', s: { pastRaces: LUC } },
+    { id: 198345941, name: 'Lidiane', s: { pastRaces: LID } },
+    { id: 2042337709, name: 'Luiz', s: { pastRaces: LUIZ } }];
+  const h = app.ev('top5k(' + JSON.stringify(people) + ', personColors(' + JSON.stringify(people) + '))');
+  const c = (h.match(/<p class="t5-cnt">(.*?)<\/p>/) || [])[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.equal(c, 'Lidiane 4 Lucas 3 Luiz 2');
 });
 
 test('passa de 10: o mais lento sai', () => {

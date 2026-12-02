@@ -701,7 +701,12 @@ span.yr-c{cursor:default}
 .yr-rank{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 .t5k{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .t5k li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border-left:4px solid transparent}
-.t5k li.pb{background:var(--pcb);border-left-color:var(--pc)}
+.t5k li{border-left-color:var(--pc)}
+.t5k li.pb{background:var(--pcb)}
+.t5-cnt{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 0;font-size:13px;font-weight:700}
+.t5-cnt span{display:inline-flex;align-items:center;gap:6px}
+.t5-cnt i{width:10px;height:10px;border-radius:50%;background:var(--pc);display:block}
+.t5-cnt b{font-family:var(--font-num-s);font-weight:800}
 .t5k .t5-r{font-family:var(--font-num-s);font-weight:800;font-size:20px}
 .t5k .t5-n{font-weight:800;font-size:16px}
 .t5k .t5-s{display:block;font-weight:500;font-size:12px;color:var(--bib-muted)}
@@ -1033,7 +1038,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-02a';
+  var APP_VER = '2026-12-02b';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -5657,6 +5662,14 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   }
   /* Top 5K: the 10 fastest official 5 km races in the group (chip time), anyone's, the same person as
      many times as they got there. Each person's own best has their colour. Just for show: no points. */
+  // How many times each person is in the Top 5K, most first (people with none stay out).
+  function t5Count(top, people, pcol){
+    var n = {}; top.forEach(function(x){ n[x.p.id] = (n[x.p.id] || 0) + 1; });
+    var ps = people.filter(function(p){ return n[p.id]; }).sort(function(a, b){ return n[b.id] - n[a.id]; });
+    return '<p class="t5-cnt">' + ps.map(function(p){
+      return '<span style="--pc:' + (pcol[Number(p.id)] || '#1F9E6E') + '"><i></i>' + esc(p.name) + ' <b>' + n[p.id] + '</b></span>';
+    }).join('') + '</p>';
+  }
   function top5k(people, pcol){
     var all = [];
     people.forEach(function(p){
@@ -5675,11 +5688,11 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var top = all.slice(0, 10);
     return '<article class="bib"><div class="band band-ink"><span>Top 5K</span><span class="bd">provas oficiais</span></div><div class="bib-body"><ol class="t5k">' +
       top.map(function(x, i){
-        var c = pcol[Number(x.p.id)] || '#5B7083', pb = best[x.p.id] === x, d = parseIso(x.r.date);
-        return '<li' + (pb ? ' class="pb" style="--pc:' + c + ';--pcb:' + tint(c) + '"' : '') + '><span class="t5-r">' + (i + 1) + 'º</span>' +
+        var c = pcol[Number(x.p.id)] || '#1F9E6E', pb = best[x.p.id] === x, d = parseIso(x.r.date);
+        return '<li' + (pb ? ' class="pb"' : '') + ' style="--pc:' + c + ';--pcb:' + tint(c) + '"><span class="t5-r">' + (i + 1) + 'º</span>' +
           '<span class="t5-n">' + esc(x.p.name) + '<span class="t5-s">' + esc(x.r.short) + ' ' + x.r.date.slice(0, 4) + ' · ' + fmtShort(d) + '</span></span>' +
           '<span class="t5-t">' + fmtOff(x.r.t) + '</span></li>';
-      }).join('') + '</ol><p class="t5-note">Em cor, o melhor tempo de cada um. Não vale ponto.</p></div><div class="bib-foot"></div></article>';
+      }).join('') + '</ol>' + t5Count(top, people, pcol) + '<p class="t5-note">Com fundo colorido, o melhor tempo de cada um. Não vale ponto.</p></div><div class="bib-foot"></div></article>';
   }
   // Winner(s) of a month: the stored final order decides; without it (old months), the most points.
   function monthWinner(mk, x){
@@ -5690,7 +5703,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     return ids.filter(function(id){ return x[id] === t; });
   }
   // One colour per person, the same in everyone's app (by athlete id).
-  var PERSON_COLORS = ['#F08A24', '#A66CFF', '#5B7083', '#9A6B45', '#B5179E', '#E0569B'];
+  var PERSON_COLORS = ['#F08A24', '#A66CFF', '#1F9E6E', '#9A6B45', '#B5179E', '#E0569B'];
   function personColors(people){
     var ids = people.map(function(p){ return Number(p.id); }).sort(function(a, b){ return a - b; }), out = {};
     ids.forEach(function(id, i){ out[id] = PERSON_COLORS[i % PERSON_COLORS.length]; });
