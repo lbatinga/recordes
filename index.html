@@ -718,6 +718,9 @@ span.yr-c{cursor:default}
 .yr-det{margin:10px 0 0;color:var(--bib-muted);font-size:13px}
 .yr-det b{display:block;color:var(--bib-ink,#15181C);font-size:14px;margin-bottom:2px}
 .yr-dr{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--bib-line);font-size:14px;color:var(--bib-ink,#15181C)}
+.mxb .bib-body{padding:12px 12px 0}
+.mxb .mx{--surface:#F3F5F7;--surface-2:#E7EBEF;--line:var(--bib-line);--ink:var(--bib-ink);--muted:var(--bib-muted);--ok:#13804B;margin-top:4px}
+.mxb .fine{color:var(--bib-muted);font-size:13px;margin:8px 0 0}
 .mx{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums;table-layout:fixed}
 .mx th,.mx td{padding:8px 3px;text-align:right;vertical-align:top;border-top:1px solid var(--line)}
 .mx thead th{border-top:0;background:var(--surface-2);font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1038,7 +1041,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-02b';
+  var APP_VER = '2026-12-02c';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -5630,10 +5633,11 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       var s0 = p.s || {};
       return '<td><span class="v">' + (s0.month === ref && s0.kmMonth != null ? fmtKmShort(Number(s0.kmMonth)) : '--') + '</span></td>';
     }).join('') + '</tr>';
-    var matrix = '<h3 class="h3">Linha a linha</h3><table class="mx"><thead><tr><th>Linha</th>' + cols.map(function(p){
+    var matrix = '<article class="bib mxb"><div class="band band-ink"><span>Linha a linha</span><span class="bd">' + MON_FULL[new Date().getMonth()] + ', até agora</span></div><div class="bib-body"><table class="mx"><thead><tr><th>Linha</th>' + cols.map(function(p){
         return '<th style="--pc:' + pcol[p.id] + '"><span></span>' + esc(p.name) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody>' +
       '<tfoot><tr><td>Total</td>' + cols.map(function(p){ return '<td>' + pts[p.id] + '</td>'; }).join('') + '</tr></tfoot></table>' +
-      (anyNa ? '<p class="fine">— ainda não abriu o app desde a última atualização. Toque numa linha pra ver os detalhes.</p>' : '<p class="fine">Toque numa linha pra ver os detalhes.</p>');
+      (anyNa ? '<p class="fine">— ainda não abriu o app desde a última atualização. Toque numa linha pra ver os detalhes.</p>' : '<p class="fine">Toque numa linha pra ver os detalhes.</p>') +
+      '</div><div class="bib-foot"></div></article>';
 
     // ---- next race together, runs together, races together (as before)
     var byDate = {};
@@ -5657,7 +5661,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       return '<tr><td><span class="t-lbl">' + esc(r0.short) + '</span><span class="t-sub">' + fmtShort(parseIso(d)) + ', ' + r0.km + ' km</span></td><td>' +
         pr[d].map(function(x){ return esc(x.p.name) + ': ' + (x.r.off ? fmtOff(x.r.t) : fmtTime(x.r.t)) + (x.r.off ? ' (oficial)' : ''); }).join('<br>') + '</td></tr>';
     }).join('');
-    return next + board + yearCard + top5k(people, pcol) + matrix + together +
+    return next + board + matrix + yearCard + top5k(people, pcol) + together +
       (prov ? '<h3 class="h3">Provas juntos</h3><table class="tbl duo-races"><tbody>' + prov + '</tbody></table>' : '');
   }
   /* Top 5K: the 10 fastest official 5 km races in the group (chip time), anyone's, the same person as
