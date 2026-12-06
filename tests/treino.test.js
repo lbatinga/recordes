@@ -17,10 +17,31 @@ test('agenda até a Santander bate com a tabela do plano', () => {
 
 test('ciclo L → B → forte, sempre com R ou descanso entre eles, e o forte alterna C e A', () => {
   const t = loadTreino(HOJE, { rests: BASE.rests, races: [] });
-  const p = t.plan('2027-02-28'), dias = Object.keys(p).sort().filter((d) => d > '2026-11-09');
+  // até 06/12/2026; dali em diante o L mora no fim de semana (teste abaixo)
+  const p = t.plan('2027-02-28'), dias = Object.keys(p).sort().filter((d) => d > '2026-11-09' && d < '2026-12-07');
   const fortes = dias.filter((d) => /^[ABCL]$/.test(p[d]));
   fortes.forEach((d, i) => { if (i) assert.notEqual(new Date(d) - new Date(fortes[i - 1]), 86400000, 'dois treinos seguidos sem R: ' + d); });
   assert.match(fortes.map((d) => p[d]).join(''), /^C(LBALBC)*(LBA(LB)?|LB?)?$/);
+});
+
+test('desde 07/12/2026 o longão cai no sábado (no domingo, se o sábado estiver ocupado), com descanso no domingo depois dele', () => {
+  const sem = (d) => new Date(d + 'T12:00:00').getDay();
+  const t = loadTreino('2026-12-06T10:00:00', { rests: BASE.rests, races: [{ d: '2026-12-06', name: 'E', km: 5 }] });
+  const p = t.plan('2027-03-31'), dias = Object.keys(p).sort().filter((d) => d >= '2026-12-07');
+  const ls = dias.filter((d) => p[d] === 'L');
+  assert.ok(ls.length >= 15, 'poucos longões: ' + ls.length);
+  ls.forEach((d) => assert.ok(sem(d) === 0 || sem(d) === 6, 'L fora do fim de semana: ' + d));
+  ls.forEach((d, i) => { if (i) assert.ok((new Date(d) - new Date(ls[i - 1])) / 86400000 >= 5, 'dois L na mesma semana: ' + d); });
+  const fortes = dias.filter((d) => /^[ABCL]$/.test(p[d]));
+  fortes.forEach((d, i) => { if (i) assert.notEqual(new Date(d) - new Date(fortes[i - 1]), 86400000, 'dois treinos seguidos sem R: ' + d); });
+  // semana comum: sáb L, dom descanso, seg R, ter forte, qua R, qui B, sex R (nunca dois R seguidos)
+  assert.equal(linha(p, '2026-12-19', '2026-12-25'), 'L auto R A R B R');
+  dias.filter((d) => d >= '2026-12-12').forEach((d, i, a) => { if (i) assert.ok(!(p[d] === 'R' && p[a[i - 1]] === 'R'), 'dois R seguidos: ' + d); });
+  ls.forEach((d) => assert.equal(sem(d), 6, 'sem nada no sábado, o L é no sábado: ' + d));
+  // descanso marcado no sábado: o L vai pro domingo e volta pro sábado na semana seguinte
+  const q = loadTreino('2026-12-06T10:00:00', { rests: Object.assign({ '2026-12-19': true }, BASE.rests), races: [{ d: '2026-12-06', name: 'E', km: 5 }] }).plan('2027-01-03');
+  assert.equal(q['2026-12-20'], 'L'); assert.equal(q['2026-12-26'], 'L');
+  Object.keys(q).filter((d) => q[d] === 'L' && d >= '2026-12-07').forEach((d) => assert.ok(sem(d) === 0 || sem(d) === 6, d));
 });
 
 test('no máximo 6 dias seguidos de treino; "Treinar mesmo assim" desfaz o descanso automático', () => {
@@ -404,4 +425,18 @@ test('distância corrigida depois: o treino é lido de novo (R de 13/11: 1 km no
   const t = semAgenda('2026-11-14T18:30:00');
   assert.equal(t.ev('kmOf({distance: 2850})'), 2);
   assert.equal(t.ev('kmOf({distance: 1390})'), 1);
+});
+
+test('trote longo sobe com 1 L só quando a FC termina com folga; o B ganha minutos por bloco com 2 B completos', () => {
+  const t = loadTreino('2026-12-30T10:00:00', { races: [{ d: '2026-12-06', name: 'E', km: 5 }] });
+  t.feitos({ '2026-12-12': { L: { 0: { hr: 153, dur: 300 } } }, '2026-12-19': { L: { 0: { hr: 158, dur: 360 } } } },
+    { 1: { date: '2026-12-12', type: 'L', km: 5 }, 2: { date: '2026-12-19', type: 'L', km: 5 },
+      3: { date: '2026-12-09', type: 'B', km: 5, rd: [180, 181, 179, 180, 182, 60], rp: [150, 158, 160, 163, 164, 165] },
+      4: { date: '2026-12-17', type: 'B', km: 5, rd: [181, 180, 180, 179, 181, 90], rp: [150, 158, 160, 163, 164, 170] },
+      5: { date: '2026-12-24', type: 'B', km: 5, rd: [240, 200, 240, 90], rp: [160, 166, 160, 160] } });
+  const d = t.degraus('2026-12-29');
+  assert.equal(d.tl, 3, '5 min com FC 153: sobe com 1 L pra 6 min; 6 min com FC 158 ainda precisa de outro');
+  assert.equal(d.n.tl.ok, 1);
+  assert.equal(d.b, 1, 'dois B com blocos de 3 min completos: sobe pra 4 min');
+  assert.equal(d.n.b.bad, 1, 'B com bloco cortado conta falha');
 });

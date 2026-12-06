@@ -325,14 +325,15 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     <div class="head"><h1>B · Resistência</h1><span class="meta" id="b-meta">5 km · ~51 min</span></div>
     <div class="limit">
       <div class="lim"><span>Teto no trote</span><b data-s="bTop">165</b><i>Bateu? Caminha na hora</i></div>
-      <div class="lim"><span>Trote por bloco</span><b data-s="bRun">3min</b><i>e <em data-s="bWalk">2min</em> caminhando</i></div>
+      <div class="lim"><span>Trote por bloco</span><b data-s="bRunB">3min</b><i>e <em data-s="bWalk">2min</em> caminhando</i></div>
     </div>
     <div class="steps">
       <p class="pre"><b>Antes:</b> veio andando? Mobilidade e começa direto no trote. Veio de bike? 5min a 5,0 numa atividade separada no relógio; depois pare e zere a esteira e comece o treino.</p>
       <div class="rep">
         <div class="rep-h"><b id="b-km">Até 5 km</b><span>Repete</span></div>
-        <div class="step run"><span class="lbl">Trote</span><div class="big"><span class="v"><span data-s="trote">6,5</span><span class="u">km/h</span></span><span class="d" data-s="bRun">3min</span></div>
-          <div class="note">Se o relógio avisar <b><span data-s="bTop">165</span></b> antes, caminhe na hora.</div></div>
+        <div class="step run"><span class="lbl">Trote</span><div class="big"><span class="v"><span data-s="trote">6,5</span><span class="u">km/h</span></span><span class="d" data-s="bRunB">3min</span></div>
+          <div class="note">Se o relógio avisar <b><span data-s="bTop">165</span></b> antes, caminhe na hora.</div>
+          <p class="lvl" id="lvl-B" hidden></p></div>
         <div class="step"><span class="lbl">Caminhada</span><div class="big"><span class="v"><span data-s="walk">5,0</span><span class="u">km/h</span></span><span class="d" data-s="bWalk">2min</span></div>
           <div class="note">Tempo fixo. O próximo trote começa no horário, mesmo que o anterior tenha sido cortado.</div></div>
       </div>
@@ -435,7 +436,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     <summary>Regras de sempre</summary>
     <ul>
       <li>Caminhada de recuperação sempre a <b><span data-s="walk">5,0</span></b>. Trote a <b><span data-s="trote">6,5</span></b>.</li>
-      <li>Ciclo: <b>L → B → forte</b> (o forte alterna C e A), sempre com um R ou descanso entre eles.</li>
+      <li>Semana: <b>sábado L</b>, domingo descanso, depois R, forte (alterna C e A), R, B, R. Sem dois R seguidos. Sábado ocupado? Marque descanso e o L vai pro domingo.</li>
       <li>Ficha da academia (A a F) <b>na ordem</b>, sempre <b>depois</b> da esteira: parte de cima nos dias de R e de B; perna (C e E) só depois do treino forte de corrida, nunca na semana da prova. Nada no dia do L, do A leve, da véspera e da prova.</li>
       <li>Semana da prova (6 dias antes): sem exercício de perna.</li>
       <li>Cansado? Baixe a intensidade, não só a distância. Muito cansado: troque por um R.</li>
@@ -452,7 +453,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
 
   <div class="yday"><button class="mini" id="ydaybtn">Anotar treino de ontem</button><p class="note" id="ydaynote" hidden></p></div>
 
-  <p class="foot">Plano de treinos do projeto Corpo · dados salvos no Recordes · atualizado em 12/11/2026</p>
+  <p class="foot">Plano de treinos do projeto Corpo · dados salvos no Recordes · atualizado em 06/12/2026</p>
 </div>
 <div class="wk" id="wk" hidden role="dialog" aria-modal="true" aria-label="Modo treino"></div>
 
@@ -462,6 +463,9 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   // Cycle L → B → strong, always with an R (or a rest) between them. The strong slot alternates C and A;
   // from 11 to 4 days before a race it is always the A rehearsal. After a race the cycle starts again at L.
   var CYCLE = ['L','B','F'];
+  // Lucas's choice (06/12/2026): the long run on Saturday (Sunday if Saturday is taken), then Sunday off before the work week.
+  var WEEKEND_L_FROM = '2026-12-07', WEEK_CYCLE = ['B','F'];
+  function weekend(s){ var w = new Date(s+'T12:00:00').getDay(); return w === 0 || w === 6; }
   var PLAN_START = '2026-11-08', START_TYPE = 'C'; // last session done before this plan started
   // Races come from the Recordes "Provas" tab (plan/races). The Santander stays only as a fallback for
   // when the page runs on its own. Race week never moves: light A 3 days before, R 2 days before, rest the day before.
@@ -512,7 +516,11 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   var A_ST = [[6.5,3],[7.0,3],[7.5,3],[7.5,4],[8.0,3],[8.0,4],[8.5,3],[8.5,4],[9.0,3],[9.0,4]]; // [km/h, minutes per block] × 5 blocks
   var C_ST = [[6,9.0],[7,9.0],[8,9.0],[6,9.5],[7,9.5],[8,9.5],[6,10.0],[7,10.0],[8,10.0]];   // [sprints, km/h], 30 s each
   var R_MIN = 2, R_MAX = 4, L_MIN_KM = 4, L_MAX1 = 8, L_MAX2 = 10;
-  var START = {tl:2, l:5, a:0, c:0, r:3, p2:false, best:0};
+  // B: minutes of trote per block (walk stays 2 min). From 06/12/2026 it climbs like the other steps, so the
+  // continuous running is trained twice a week (L and B) instead of only in the L.
+  var B_ST = [3,4,5,6,8,10];
+  var START = {tl:2, l:5, a:0, c:0, r:3, b:0, p2:false, best:0};
+  function bRunAt(S, st){ return Math.max(S.bRun, B_ST[(st && st.b) || 0] * 60); }
   function wholeMin(lkm, S){ return Math.max(1, Math.floor(lkm / S.trote * 60)); }
   // L distance: the step, but at most 5 km in the 5 days before a race
   function lPlanKm(d, lkm){ var r = raceSoon(d, 'l'); return r ? Math.min(lkm, tier(r) === 'L' ? 6 : 5) : lkm; }
@@ -571,7 +579,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   function isRest(t){ return t==='off' || t==='eve' || t==='auto'; }
   function buildPlan(rests, until){
     // qi starts on the strong slot: the first session of this plan was the A rehearsal of 10/11.
-    var out = {}, prev = START_TYPE, qi = 2, nextF = 'C', streak = START_STREAK, d = addDays(PLAN_START, 1);
+    var out = {}, prev = START_TYPE, qi = 2, nextF = 'C', streak = START_STREAK, d = addDays(PLAN_START, 1), lastL = null, wq = 0;
     // knee: a mark turns the next strong session (A or C) into an R, as long as it comes within 14 days
     var kd = Object.keys(CFG.knee || {}).filter(function(k){ return CFG.knee[k]; }).sort(), kq = 0, kneeTill = null;
     out[PLAN_START] = START_TYPE;
@@ -583,17 +591,31 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
       else if (rests[d]) t = 'off';
       else if (streak >= MAX_STREAK && !keep[d] && f !== 'A3' && fixedAt(nxt) !== 'eve') t = 'auto'; // no automatic rest right before the rest on the eve of a race
       else if (fixedAt(nxt) === 'A3' && !rests[nxt] && streak + 1 >= MAX_STREAK && !keep[d]) t = 'auto'; // the 7th day would fall on the light A: rest one day earlier
+      else if (d >= WEEKEND_L_FROM && !f && !keep[d] && streak + 1 >= MAX_STREAK && new Date(nxt+'T12:00:00').getDay() === 6 && !rests[nxt] && !fixedAt(nxt) && (!lastL || daysBetween(lastL, nxt) >= 5)) t = 'auto'; // the 7th day would fall on the Saturday L: rest one day earlier
       else if (f) t = f;
+      else if (d >= WEEKEND_L_FROM && prev === 'L' && new Date(d+'T12:00:00').getDay() === 0 && !keep[d]) t = 'auto'; // Sunday after the Saturday L: rest before the work week
       else if (hard(prev)) t = 'R';
       else if (fixedAt(nxt) === 'A3' && !rests[nxt]) t = 'R';
       else {
-        var slot = CYCLE[qi % CYCLE.length]; qi++;
+        var slot;
+        if (d >= WEEKEND_L_FROM){
+          // From 07/12/2026 the L lives on the weekend (Saturday first, Sunday when Saturday can't take it);
+          // on weekdays the cycle is only B and the strong one, and the weekday before a due L stays easy.
+          var lDue = !lastL || daysBetween(lastL, d) >= 5;
+          if (lDue && weekend(d)) slot = 'L';
+          // Monday after the L weekend is easy, so the week reads R, forte, R, B, R with no two R in a row
+          // (unless Wednesday is the light A: then Tuesday must be the R and Monday takes the session).
+          else if (new Date(d+'T12:00:00').getDay() === 1 && isRest(prev) && out[addDays(d,-2)] === 'L' && fixedAt(addDays(d,2)) !== 'A3') slot = 'R';
+          else if (lDue && weekend(nxt) && !weekend(d) && !rests[nxt] && !fixedAt(nxt) && streak + 1 < MAX_STREAK) slot = 'R'; // (if tomorrow is the automatic rest, today can be hard)
+          else { slot = WEEK_CYCLE[wq % WEEK_CYCLE.length]; wq++; }
+        } else { slot = CYCLE[qi % CYCLE.length]; qi++; }
         if (slot === 'F'){
           if (kneeTill && d <= kneeTill){ t = 'Rk'; kneeTill = null; }
           else { t = preRace(d) ? 'A' : nextF; nextF = t==='A' ? 'C' : 'A'; }
         } else t = slot;
       }
-      if (t === 'race') qi = 0;
+      if (t === 'race'){ qi = 0; wq = 0; }
+      if (t === 'L') lastL = d;
       out[d] = t; prev = t; streak = isRest(t) ? 0 : streak + 1; d = nxt;
     }
     return out;
@@ -656,11 +678,12 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     st[k] = to; st.n[k] = {ok:0, bad:0}; return true;
   }
   function clampK(k, v){
-    var lim = {tl:[0, TL.length-1], l:[L_MIN_KM, L_MAX2], a:[0, A_ST.length-1], c:[0, C_ST.length-1], r:[R_MIN, R_MAX]}[k];
+    var lim = {tl:[0, TL.length-1], l:[L_MIN_KM, L_MAX2], a:[0, A_ST.length-1], c:[0, C_ST.length-1], r:[R_MIN, R_MAX], b:[0, B_ST.length-1]}[k];
     return lim ? Math.max(lim[0], Math.min(lim[1], Math.round(Number(v) || 0))) : null;
   }
   function applyOvr(st, o){ var v = clampK(o.k, o.v); if (v != null) bump(st, o.d, o.k, v, 'man'); }
   function kneeOn(d){ var hit = null; Object.keys(CFG.knee || {}).forEach(function(k){ if (CFG.knee[k] && k <= d && d <= addDays(k, 6) && (!hit || k > hit)) hit = k; }); return hit; }
+  var L_FAST_FROM = '2026-12-06';
   function replay(upto, ovrDay){
     var st, from, base = CFG.base;
     if (base && base.d && base.st){ st = JSON.parse(JSON.stringify(base.st)); from = addDays(base.d, 1); }
@@ -689,8 +712,8 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
         if (!st.p2 && st.best >= 5){ st.p2 = true; st.hist.push({d:d, k:'p', f:1, t:2}); }
         if (TL[st.tl] >= whole){ if (r1 === 'bad'){ var nb = res('tl', 'bad'); if (nb.bad >= 2 && st.tl > 0) bump(st, d, 'tl', st.tl - 1, 'bad'); } }
         else {
-          var n1 = res('tl', r1);
-          if (n1.ok >= 2 && st.tl < TL.length - 1) up = bump(st, d, 'tl', st.tl + 1, 'ok');
+          var n1 = res('tl', r1), easy = r1 === 'ok' && !knee && e.hr <= S.longTop - 5 && d >= L_FAST_FROM; // finished with room to spare: 1 is enough
+          if ((n1.ok >= 2 || easy) && st.tl < TL.length - 1) up = bump(st, d, 'tl', st.tl + 1, 'ok');
           else if (n1.bad >= 2 && st.tl > 0) bump(st, d, 'tl', st.tl - 1, 'bad');
         }
       }
@@ -713,6 +736,15 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
       var n = res(k, short || over ? 'bad' : allOk ? 'ok' : 'hold'), top = type === 'A' ? A_ST.length - 1 : C_ST.length - 1;
       if (n.ok >= 2 && st[k] < top) bump(st, d, k, st[k] + 1, 'ok');
       else if (n.bad >= 2 && st[k] > 0) bump(st, d, k, st[k] - 1, 'bad');
+    } else if (type === 'B' && s && s.rd && d >= L_FAST_FROM){
+      // all the trotes but the last (it may be cut to close the km) must reach the block, without going over the B limit
+      if (st.b == null) st.b = 0;
+      var want = bRunAt(S, st), full = s.rd.slice(0, -1), pk = (s.rp || []).slice(0, -1);
+      if (full.length < 2) return;
+      var bOk = full.every(function(x){ return x >= want - 15; }) && pk.every(function(x){ return !x || x <= S.bTop; });
+      var nbk = res('b', bOk ? 'ok' : 'bad');
+      if (nbk.ok >= 2 && st.b < B_ST.length - 1) bump(st, d, 'b', st.b + 1, 'ok');
+      else if (nbk.bad >= 2 && st.b > 0) bump(st, d, 'b', st.b - 1, 'bad');
     } else if (type === 'R' && s && s.hr){
       var er = lg.R && lg.R[0], base = er ? er.base : st.r;
       if (base !== st.r) return;
@@ -954,7 +986,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   function applySettings(S){
     document.querySelectorAll('[data-s]').forEach(function(e){
       var k = e.dataset.s, v = S[k];
-      e.textContent = (k === 'walk' || k === 'trote' || k === 'race') ? kmh(v) : (k === 'lRun' || k === 'lWalk' || k === 'bRun' || k === 'bWalk') ? tfmt(v) : String(v);
+      e.textContent = (k === 'walk' || k === 'trote' || k === 'race') ? kmh(v) : (k === 'lRun' || k === 'lWalk' || k === 'bRun' || k === 'bRunB' || k === 'bWalk') ? tfmt(v) : String(v);
     });
   }
   function firstOf(plan, end, test){ for (var q = today; q <= end; q = addDays(q,1)) if (test(plan[q])) return q; return today; }
@@ -973,7 +1005,9 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     var cDay = firstOf(plan, end, function(t){ return t==='C'; }), stC = stFor(cDay);
     lv('lvl-C', 'Degrau '+(stC.c+1)+' de '+C_ST.length+'. Sobe com 2 C seguidos com todos os tiros anotados, completos e FC até '+S.upHr+'. '+stepWhy(stC, 'c'));
     var lDay = firstOf(plan, end, function(t){ return t==='L'; }), stL = stFor(lDay), lk = lPlanKm(lDay, stL.l), whole = TL[stL.tl] >= wholeMin(lk, S);
-    lv('lvl-L', (whole ? 'Já é o L inteiro trotando. ' : 'Sobe pra '+TL[Math.min(stL.tl+1, TL.length-1)]+' min com 2 L seguidos com o trote longo anotado, completo e FC até '+S.longTop+'. '+stepWhy(stL, 'tl')+' ')
+    var bDay2 = firstOf(plan, end, function(t){ return t==='B'; }), stB = stFor(bDay2), bix = stB.b || 0;
+    lv('lvl-B', bix < B_ST.length-1 ? 'Trote sobe pra '+B_ST[bix+1]+' min por bloco com 2 B seguidos com todos os trotes completos (menos o último, que fecha o km) e FC até '+S.bTop+'. '+stepWhy(stB, 'b') : 'Último degrau do B.');
+    lv('lvl-L', (whole ? 'Já é o L inteiro trotando. ' : 'Sobe pra '+TL[Math.min(stL.tl+1, TL.length-1)]+' min com 2 L seguidos com o trote longo anotado, completo e FC até '+S.longTop+', ou com 1 só se terminar com FC até '+(S.longTop-5)+'. '+stepWhy(stL, 'tl')+' ')
       + (lk < stL.l ? 'Hoje mais curto por causa da prova.' : 'Distância: '+(stL.l < (stL.p2 ? L_MAX2 : L_MAX1) ? 'sobe pra '+(stL.l+1)+' km com 2 L completos'+((stL.n.l||{}).ok ? ' ('+stL.n.l.ok+' de 2)' : '')+'.' : 'no máximo da fase.')));
     var rDay = firstOf(plan, end, function(t){ return t==='R' || t==='Rk'; }), stR = stFor(rDay);
     lv('lvl-R', 'Sobe 1% com 3 R seguidos com FC média até '+(S.walkHr-15)+'; desce com 2 acima de '+S.walkHr+'. '+stepWhy(stR, 'r'));
@@ -984,7 +1018,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     var plan = buildPlan(rests, addDays(end, 1));
     var t = plan[today];
     var todayK = t && /^[ABCLR]/.test(t) ? t[0] : null;
-    applySettings(S);
+    applySettings(Object.assign({}, S, {bRunB: bRunAt(S, stFor(today) || START)}));
 
     document.querySelectorAll('.tab .today').forEach(function(s){ s.remove(); });
     if (todayK){ var s=document.createElement('span'); s.className='today'; s.textContent='hoje'; document.getElementById('t-'+todayK).appendChild(s); }
@@ -1186,7 +1220,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   window.addEventListener('hashchange', function(){ var h=(location.hash||'').replace('#','').toUpperCase(); if (/^[ABCLR]$/.test(h)){ userPicked = true; show(h); } });
 
   // ---------- Evolução e fases ----------
-  var KNAME = {tl:'trote longo', l:'longão', a:'A', c:'C', r:'R'};
+  var KNAME = {tl:'trote longo', l:'longão', a:'A', c:'C', r:'R', b:'B'};
   var SHORT = {A:'A mini prova', B:'B resistência', C:'C tiros', L:'L longão', R:'R regenerativo'};
   function stepName(k, v){
     if (k === 'tl') return TL[v]+' min';
@@ -1194,6 +1228,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     if (k === 'a') return '5 × '+A_ST[v][1]+' min a '+kmh(A_ST[v][0]);
     if (k === 'c') return C_ST[v][0]+' tiros a '+kmh(C_ST[v][1]);
     if (k === 'r') return 'base '+v+'%';
+    if (k === 'b') return B_ST[v]+' min de trote';
     return String(v);
   }
   function renderProg(){
@@ -1217,9 +1252,11 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     }
     var lmax = st.p2 ? L_MAX2 : L_MAX1;
     lad('L', 'Trote longo '+TL[st.tl]+' min · longão '+st.l+' km',
-      (st.tl < TL.length-1 ? 'Trote longo sobe pra '+TL[st.tl+1]+' min com 2 L seguidos com ele anotado, completo e FC até '+S.longTop+'. ' : '')
+      (st.tl < TL.length-1 ? 'Trote longo sobe pra '+TL[st.tl+1]+' min com 2 L seguidos com ele anotado, completo e FC até '+S.longTop+', ou com 1 só se terminar com FC até '+(S.longTop-5)+'. ' : '')
       + (st.l < lmax ? 'O longão ganha 1 km com 2 L completos (fase '+(st.p2 ? 2 : 1)+': até '+lmax+' km). ' : 'O longão está no máximo da fase. ')
       + 'Nunca sobem os dois no mesmo L. '+stepWhy(st, 'tl'));
+    var bi = st.b || 0;
+    lad('B', 'Trote de '+tfmt(bRunAt(S, st))+' por bloco · caminhada de '+tfmt(S.bWalk), bi < B_ST.length-1 ? 'Próximo: '+B_ST[bi+1]+' min. Com 2 B seguidos com todos os trotes completos (menos o último, que fecha o km) e FC até '+S.bTop+'. '+stepWhy(st, 'b') : 'Último degrau.');
     lad('A', stepName('a', st.a), st.a < A_ST.length-1 ? 'Próximo: '+stepName('a', st.a+1)+'. Com 2 A seguidos, todos os blocos anotados, completos e FC até '+S.upHr+'. '+stepWhy(st, 'a') : 'Último degrau.');
     lad('C', stepName('c', st.c), st.c < C_ST.length-1 ? 'Próximo: '+stepName('c', st.c+1)+'. Com 2 C seguidos, todos os tiros anotados, completos e FC até '+S.upHr+'. '+stepWhy(st, 'c') : 'Último degrau.');
     lad('R', 'Base '+st.r+'% · subidas '+(st.r+4)+'%', 'Sobe 1% com 3 R seguidos com FC média até '+(S.walkHr-15)+'. Desce 1% com 2 R acima de '+S.walkHr+' ou se precisar baixar no meio. '+stepWhy(st, 'r'));
@@ -1243,10 +1280,10 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     out.push('Resumo do Treino do dia (app Recordes), '+ddmm(today)+'/'+today.slice(0,4));
     out.push('Atleta: corredor iniciante, treina na esteira. Objetivos: correr 5 km sem caminhar, depois chegar aos 10 km e baixar o tempo dos 5 km, sempre protegendo os joelhos.');
     out.push('');
-    out.push('Ajustes: caminhada '+kmh(S.walk)+' km/h, trote '+kmh(S.trote)+' km/h, prova '+kmh(S.race)+' km/h (pace '+pace(S.race)+' por km). Treinos por tempo, a FC é só alarme (vibrou no trote, caminha na hora): B '+tfmt(S.bRun)+' de trote e '+tfmt(S.bWalk)+' caminhando, teto '+S.bTop+'; L '+tfmt(S.lRun)+' e '+tfmt(S.lWalk)+', teto '+S.lTop+'; trote longo até '+S.longTop+'; teto do A e do C '+S.top+'; sobe de degrau com FC até '+S.upHr+'; prova '+S.raceTop+'; alarme do R '+S.rUp+' (FC média do R pra evolução: até '+(S.walkHr-15)+' sobe, acima de '+S.walkHr+' desce).');
+    out.push('Ajustes: caminhada '+kmh(S.walk)+' km/h, trote '+kmh(S.trote)+' km/h, prova '+kmh(S.race)+' km/h (pace '+pace(S.race)+' por km). Treinos por tempo, a FC é só alarme (vibrou no trote, caminha na hora): B '+tfmt(bRunAt(S, st))+' de trote e '+tfmt(S.bWalk)+' caminhando, teto '+S.bTop+'; L '+tfmt(S.lRun)+' e '+tfmt(S.lWalk)+', teto '+S.lTop+'; trote longo até '+S.longTop+'; teto do A e do C '+S.top+'; sobe de degrau com FC até '+S.upHr+'; prova '+S.raceTop+'; alarme do R '+S.rUp+' (FC média do R pra evolução: até '+(S.walkHr-15)+' sobe, acima de '+S.walkHr+' desce).');
     out.push('Fase '+(st.p2 ? '2 (mais longe e mais rápido)' : '1 (correr 5 km direto)')+'. Maior trote sem parar anotado: '+kmFmt(st.best)+' km.');
-    out.push('Degraus: trote longo '+TL[st.tl]+' min; longão '+st.l+' km; A '+stepName('a', st.a)+'; C '+stepName('c', st.c)+' (30 s cada); R base '+st.r+'% e subidas '+(st.r+4)+'%.');
-    out.push('Regras: ciclo L → B → forte (A e C alternando) com R ou descanso entre eles; no máximo 6 dias seguidos de treino. Degrau sobe com 2 treinos seguidos completos e anotados com a FC no limite (R: 3 seguidos com FC média até '+(S.walkHr-15)+'), desce com 2 falhas seguidas. Joelho anotado: o próximo forte vira R e nada sobe por 7 dias.');
+    out.push('Degraus: trote longo '+TL[st.tl]+' min; longão '+st.l+' km; B '+B_ST[st.b || 0]+' min de trote por bloco; A '+stepName('a', st.a)+'; C '+stepName('c', st.c)+' (30 s cada); R base '+st.r+'% e subidas '+(st.r+4)+'%.');
+    out.push('Regras: longão no sábado (domingo se o sábado estiver ocupado) e descanso no domingo; na semana, R, forte (A e C alternando), R, B, R, sem dois R seguidos; no máximo 6 dias seguidos de treino. O trote longo sobe com 1 L só se terminar com FC até '+(S.longTop-5)+'; o B ganha minutos por bloco com 2 B completos seguidos. Degrau sobe com 2 treinos seguidos completos e anotados com a FC no limite (R: 3 seguidos com FC média até '+(S.walkHr-15)+'), desce com 2 falhas seguidas. Joelho anotado: o próximo forte vira R e nada sobe por 7 dias.');
     var fut = RACES.filter(function(r){ return r.d >= today; });
     out.push('Próximas provas: '+(fut.length ? fut.map(function(r){ return ddmm(r.d)+' '+r.name+(r.km ? ' ('+raceKm(r)+')' : ''); }).join('; ') : 'nenhuma cadastrada')+'.');
     var kn = Object.keys(CFG.knee).filter(function(k){ return CFG.knee[k] && k >= addDays(today, -60); }).sort();
@@ -1311,10 +1348,12 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
     ['l', 'Longão', '', 1, L_MIN_KM, L_MAX2],
     ['a', 'A', '', 1, 0, A_ST.length-1],
     ['c', 'C', '', 1, 0, C_ST.length-1],
-    ['r', 'R', '', 1, R_MIN, R_MAX]
+    ['r', 'R', '', 1, R_MIN, R_MAX],
+    ['b', 'B', 'minutos de trote por bloco', 1, 0, B_ST.length-1]
   ];
   var adjDirty = false, draft = null;
   function adjShow(k, v){
+    if (k === 'b') return B_ST[v]+' min';
     if (k === 'tl' || k === 'l' || k === 'a' || k === 'c') return stepName(k, v).replace('5 × ', '5×').replace(' tiros a ', '× ').replace(' min a ', 'min a ');
     if (k === 'r') return v+'% / '+(v+4)+'%';
     if (k === 'raceRun') return v+' min';
@@ -1323,7 +1362,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   }
   function renderAdj(){
     var box = document.getElementById('adj'), S = setAt(today), st = ST.next || START;
-    draft = Object.assign({}, S, {tl:st.tl, l:st.l, a:st.a, c:st.c, r:st.r}); adjDirty = false;
+    draft = Object.assign({}, S, {tl:st.tl, l:st.l, a:st.a, c:st.c, r:st.r, b:st.b || 0}); adjDirty = false;
     box.textContent = '';
     var p = document.createElement('p'); p.className = 'hist';
     p.textContent = 'Mude só com um motivo: orientação de um profissional ou de uma IA que leu o seu resumo. Os degraus continuam evoluindo sozinhos a partir do valor que você puser. Vale a partir de hoje.';
@@ -1352,9 +1391,9 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
       Object.keys(DEF).forEach(function(k){ v[k] = draft[k]; if (draft[k] !== S0[k]) changed = true; });
       var sets = CFG.sets.filter(function(x){ return x.d !== today; }); if (changed) sets.push({d: today, v: v});
       var ovr = CFG.ovr.slice(), moved = 0;
-      ['tl','l','a','c','r'].forEach(function(k){
+      ['tl','l','a','c','r','b'].forEach(function(k){
         ovr = ovr.filter(function(o){ return !(o.d === today && o.k === k); });
-        if (draft[k] !== ST.next[k]){ ovr.push({d: today, k: k, v: draft[k]}); moved++; }
+        if (draft[k] !== (ST.next[k] || 0)){ ovr.push({d: today, k: k, v: draft[k]}); moved++; }
       });
       CFG = Object.assign({}, CFG, {sets: sets, ovr: ovr}); saveCfg();
       adjDirty = false; recompute(); render(); renderAdj();
@@ -1400,6 +1439,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
       var runs = segments(t, v, 1.75).filter(function(g){ return g.dur >= 40; });
       out.trotes = runs.length; out.first = null;
       if (type==='L' && runs.length) out.long = runs[0].dur;
+      if (type==='B'){ out.rd = runs.map(function(g){ return Math.round(g.dur); }); out.rp = runs.map(function(g){ var m = 0; for (var i=g.s; i<=g.e && i<t.length; i++) if ((hr[i]||0) > m) m = hr[i]; return m; }); }
       if (runs.length){ var g = runs[0]; for (var i=g.s; i<t.length && t[i] <= t[g.e]+30; i++) if (hr[i] >= lim){ out.first = t[i]-t[g.s]; break; } }
     } else if (type==='A' || type==='C'){
       var segs = type==='A'
@@ -1625,7 +1665,8 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
       one('Final', 'w', S.walk, 'até '+aShape(n, sp, mn, S).km+' km', {end:1});
     } else if (k === 'B'){
       var km = bKm(today);
-      it.push({t:'loop', until:'dist', exit:'Fechei os '+km+' km', a:{lbl:'Trote', kind:'r', spd:S.trote, cond:tfmt(S.bRun)+' · teto FC '+S.bTop, target:S.bRun, note:'Vibrou? Caminhe na hora.'}, b:{lbl:'Caminhada', kind:'w', spd:S.walk, cond:tfmt(S.bWalk), target:S.bWalk, note:'Tempo fixo.'}});
+      var bRun = bRunAt(S, st);
+      it.push({t:'loop', until:'dist', exit:'Fechei os '+km+' km', a:{lbl:'Trote', kind:'r', spd:S.trote, cond:tfmt(bRun)+' · teto FC '+S.bTop, target:bRun, note:'Vibrou? Caminhe na hora.'}, b:{lbl:'Caminhada', kind:'w', spd:S.walk, cond:tfmt(S.bWalk), target:S.bWalk, note:'Tempo fixo.'}});
     } else if (k === 'C'){
       var cs = C_ST[st.c];
       for (i=0;i<2;i++){
