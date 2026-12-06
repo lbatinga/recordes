@@ -408,6 +408,8 @@ details.sec[open] .sec-i::before{content:"−"}
 .tg{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--muted);margin-top:2px}
 .more-btn{margin-top:12px;width:100%}
 .md-now{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.md-wk{white-space:nowrap}.md-cell .md-wk .medal{display:inline-block;vertical-align:-4px;margin:0 3px 0 0}
+.mc-row{grid-column:1/-1;display:flex;align-items:center;gap:14px;text-align:left}.mc-row>div{flex:1;min-width:0}
 .md-card{padding:14px 12px;text-align:center}
 .medal{display:block;margin:0 auto}
 .medal.locked{opacity:.55}
@@ -1041,7 +1043,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-06a';
+  var APP_VER = '2026-12-06b';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2544,7 +2546,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   }
   var ICON_RUN = '<svg class="wk" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/></svg>';
   var ICON_WALK = '<svg class="wk" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>';
-  var WALK_NOTE = '<p class="fine">' + ICON_WALK + ' Caminhada aparece à parte e não conta pras medalhas.</p>';
+  var WALK_NOTE = '<p class="fine">' + ICON_WALK + ' Caminhada tem medalha própria (a partir de 5 km no mês) e não conta no placar do Grupo.</p>';
   function tiersFrom(b, cap){
     var t = [Math.ceil(b * 0.6), Math.ceil(b * 0.8), Math.ceil(b), Math.ceil(b * 1.4)];
     for (var i = 1; i < t.length; i++) if (t[i] <= t[i - 1]) t[i] = t[i - 1] + 1;
@@ -2562,11 +2564,17 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var dim = new Date(y, m, 0).getDate();
     return tiersFrom(Math.max(8, avgPrev(stats.days, k)), dim - Math.floor(dim / 7));
   }
+  // Walking has its own medal (06/12/2026): shown in Conquistas, never in the group score.
+  // At least 5, 10, 15 and 20 km in the month; it climbs with the walking average of the last 3 months.
+  var WALK_FLOOR = [5, 10, 15, 20];
+  function walkTiers(stats, k){ var t = tiersFrom(avgPrev(stats.walk, k)); return t.map(function(x, i){ return Math.max(x, WALK_FLOOR[i]); }); }
   function tierOf(v, tiers){ var t = -1; tiers.forEach(function(x, i){ if (v >= x) t = i; }); return t; }
 
   function medalSVG(kind, tier, txt, size){
     var c = tier >= 0 ? TIER_COLORS[tier] : { o:'#8A939D', m:'#B9C0C7', i:'#E6E9EC', b:'#7A838D' };
-    var icon = kind === 'km'
+    var icon = kind === 'walk'
+      ? '<g transform="translate(26 21) scale(2)"><path fill="#15181C" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></g>'
+      : kind === 'km'
       ? '<path d="M36 58 C44 36, 56 58, 64 36" fill="none" stroke="#15181C" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="58" r="4.5" fill="#15181C"/><path d="M64 28 l0 12 M64 28 l8 3.5 l-8 3.5" fill="none" stroke="#15181C" stroke-width="3.5" stroke-linejoin="round"/>'
       : '<rect x="33" y="31" width="34" height="30" rx="4" fill="none" stroke="#15181C" stroke-width="4.5"/><path d="M33 40 h34" stroke="#15181C" stroke-width="4.5"/><path d="M41 27 v8 M59 27 v8" stroke="#15181C" stroke-width="4.5" stroke-linecap="round"/><circle cx="43" cy="49" r="2.6" fill="#15181C"/><circle cx="50" cy="49" r="2.6" fill="#15181C"/><circle cx="57" cy="49" r="2.6" fill="#15181C"/><circle cx="43" cy="55" r="2.6" fill="#15181C"/>';
     return '<svg class="medal' + (tier < 0 ? ' locked' : '') + '" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" aria-hidden="true">' +
@@ -2614,20 +2622,22 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     function left(v, tiers, tier, unit){
       if (tier >= tiers.length - 1) return '';
       var f = tiers[tier + 1] - v;
-      var txt = unit === 'km' ? 'Faltam ' + fmtKmShort(Math.ceil(f * 10) / 10) + ' km' : (f === 1 ? 'Falta 1' : 'Faltam ' + f);
+      var txt = unit === 'km' ? 'Faltam ' + fmtKm(Math.ceil(f * 100 - 1e-6) / 100) + ' km' : (f === 1 ? 'Falta 1' : 'Faltam ' + f);
       return '<p class="mc-n">' + txt + ' pro ' + TIER_NAMES[tier + 1].toLowerCase() + '</p>';
     }
-    var wNow = st.walk[now] || 0;
+    var wNow = st.walk[now] || 0, wt = walkTiers(st, now), wtier = tierOf(wNow, wt);
     var html = '<h3 class="h3">Medalhas de ' + mlabel(now, true).replace(/ de \d+$/, '') + '</h3>' +
       '<div class="md-now">' +
         '<div class="panel mc">' + medalSVG('km', ktier, fmtKm(kmNow) + ' km', 88) +
           '<p class="mc-k">' + ICON_RUN + 'Km do mês</p><p class="mc-t">' + (ktier >= 0 ? TIER_NAMES[ktier] : 'Sem medalha') + '</p>' +
-          seg(kmNow, kt) + left(kmNow, kt, ktier, 'km') +
-          (wNow > 0 ? '<p class="mc-w">' + ICON_WALK + fmtKm(wNow) + ' km</p>' : '') + '</div>' +
+          seg(kmNow, kt) + left(kmNow, kt, ktier, 'km') + '</div>' +
         '<div class="panel mc">' + medalSVG('dias', dtier, dNow + (dNow === 1 ? ' dia' : ' dias'), 88) +
           '<p class="mc-k">Dias ativos</p><p class="mc-t">' + (dtier >= 0 ? TIER_NAMES[dtier] : 'Sem medalha') + '</p>' +
           seg(dNow, dt) + left(dNow, dt, dtier, 'dias') + '</div>' +
-      '</div>' + (wNow > 0 ? WALK_NOTE : '');
+        '<div class="panel mc mc-row">' + medalSVG('walk', wtier, fmtKm(wNow) + ' km', 72) +
+          '<div><p class="mc-k">' + ICON_WALK + 'Caminhada</p><p class="mc-t">' + (wtier >= 0 ? TIER_NAMES[wtier] : 'Sem medalha') + '</p>' +
+          seg(wNow, wt) + left(wNow, wt, wtier, 'km') + '</div></div>' +
+      '</div>';
     if (onlyNow) return html;
     // collection: past months with activity
     var keys = Object.keys(st.km).concat(Object.keys(st.days)).filter(function(k, i, arr){ return arr.indexOf(k) === i && k < now; }).sort().reverse();
@@ -2635,15 +2645,17 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     // walk_until, which counts as a workout on purpose): a stray walk before that opens no month.
     var firstMk = (state.sessions || []).reduce(function(m, x){ var mk = x.d ? mkey(x.d) : null; return mk && (!m || mk < m) ? mk : m; }, null);
     if (firstMk) keys = keys.filter(function(k){ return k >= firstMk; });
+    if (!keys.length) html += WALK_NOTE;
     if (keys.length) {
       html += '<h3 class="h3">Coleção</h3><table class="tbl md-tbl"><thead><tr><th>Mês</th><th>Km</th><th>Dias ativos</th></tr></thead><tbody>' +
         keys.map(function(k){
           var v = st.km[k] || 0, dd = st.days[k] || 0;
-          var t1 = tierOf(v, kmTiers(st, k)), t2 = tierOf(dd, daysTiers(st, k));
+          var t1 = tierOf(v, kmTiers(st, k)), t2 = tierOf(dd, daysTiers(st, k)), w = st.walk[k] || 0, t3 = tierOf(w, walkTiers(st, k));
           return '<tr><td class="md-month"><button type="button" class="recap-btn" data-recap="' + k + '" aria-label="Cartão de ' + mlabel(k, true) + '">' + mlabel(k) + RECAP_ICON + '</button></td>' +
-            '<td><span class="md-cell">' + medalSVG('km', t1, '', 40) + '<span><span class="md-ct">' + (t1 >= 0 ? TIER_NAMES[t1] : 'Sem medalha') + '</span><span class="t-sub">' + ICON_RUN + fmtKm(v) + ' km</span>' + ((st.walk[k] || 0) > 0 ? '<span class="t-sub md-wk">' + ICON_WALK + fmt1(st.walk[k]) + ' km</span>' : '') + '</span></span></td>' +
-            '<td><span class="md-cell">' + medalSVG('dias', t2, '', 40) + '<span><span class="md-ct">' + (t2 >= 0 ? TIER_NAMES[t2] : 'Sem medalha') + '</span><span class="t-sub">' + dd + (dd === 1 ? ' dia' : ' dias') + '</span></span></span></td></tr>';
-        }).join('') + '</tbody></table>' + (keys.some(function(k){ return (st.walk[k] || 0) > 0; }) ? WALK_NOTE : '');
+            '<td><span class="md-cell">' + medalSVG('km', t1, '', 40) + '<span><span class="md-ct">' + (t1 >= 0 ? TIER_NAMES[t1] : 'Sem medalha') + '</span><span class="t-sub">' + ICON_RUN + fmtKm(v) + ' km</span>' + (w > 0 ? '<span class="t-sub md-wk" title="Caminhada: ' + (t3 >= 0 ? TIER_NAMES[t3] : 'sem medalha') + '">' + medalSVG('walk', t3, '', 18) + fmt1(w) + ' km</span>' : '') + '</span></span></td>' +
+            '<td><span class="md-cell">' + medalSVG('dias', t2, '', 40) + '<span><span class="md-ct">' + (t2 >= 0 ? TIER_NAMES[t2] : 'Sem medalha') + '</span><span class="t-sub">' + dd + (dd === 1 ? ' dia' : ' dias') + '</span></span></span></td>' +
+            '</tr>';
+        }).join('') + '</tbody></table>' + WALK_NOTE;
     }
     return html;
   }
