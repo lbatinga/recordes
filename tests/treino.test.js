@@ -24,7 +24,7 @@ test('ciclo L → B → forte, sempre com R ou descanso entre eles, e o forte al
   assert.match(fortes.map((d) => p[d]).join(''), /^C(LBALBC)*(LBA(LB)?|LB?)?$/);
 });
 
-test('desde 07/12/2026 o longão cai no sábado ou no domingo, um por semana, e a semana segue L → B → forte', () => {
+test('desde 07/12/2026 o longão cai no sábado (no domingo, se o sábado estiver ocupado), com descanso no domingo depois dele', () => {
   const sem = (d) => new Date(d + 'T12:00:00').getDay();
   const t = loadTreino('2026-12-06T10:00:00', { rests: BASE.rests, races: [{ d: '2026-12-06', name: 'E', km: 5 }] });
   const p = t.plan('2027-03-31'), dias = Object.keys(p).sort().filter((d) => d >= '2026-12-07');
@@ -34,11 +34,12 @@ test('desde 07/12/2026 o longão cai no sábado ou no domingo, um por semana, e 
   ls.forEach((d, i) => { if (i) assert.ok((new Date(d) - new Date(ls[i - 1])) / 86400000 >= 5, 'dois L na mesma semana: ' + d); });
   const fortes = dias.filter((d) => /^[ABCL]$/.test(p[d]));
   fortes.forEach((d, i) => { if (i) assert.notEqual(new Date(d) - new Date(fortes[i - 1]), 86400000, 'dois treinos seguidos sem R: ' + d); });
-  // semana comum: dom L, seg R, ter B, qua R, qui forte, sex R, sáb descanso
-  assert.equal(linha(p, '2026-12-13', '2026-12-19'), 'L R B R A R auto');
-  // descanso marcado no domingo: o L vai pro sábado
-  const q = loadTreino('2026-12-06T10:00:00', { rests: Object.assign({ '2026-12-20': true }, BASE.rests), races: [{ d: '2026-12-06', name: 'E', km: 5 }] }).plan('2026-12-27');
-  assert.ok(q['2026-12-19'] === 'L' || q['2026-12-26'] === 'L' || q['2026-12-27'] === 'L', JSON.stringify(q));
+  // semana comum: sáb L, dom descanso, seg forte, ter R, qua B, qui R, sex R
+  assert.equal(linha(p, '2026-12-19', '2026-12-25'), 'L auto A R B R R');
+  ls.forEach((d) => assert.equal(sem(d), 6, 'sem nada no sábado, o L é no sábado: ' + d));
+  // descanso marcado no sábado: o L vai pro domingo e volta pro sábado na semana seguinte
+  const q = loadTreino('2026-12-06T10:00:00', { rests: Object.assign({ '2026-12-19': true }, BASE.rests), races: [{ d: '2026-12-06', name: 'E', km: 5 }] }).plan('2027-01-03');
+  assert.equal(q['2026-12-20'], 'L'); assert.equal(q['2026-12-26'], 'L');
   Object.keys(q).filter((d) => q[d] === 'L' && d >= '2026-12-07').forEach((d) => assert.ok(sem(d) === 0 || sem(d) === 6, d));
 });
 

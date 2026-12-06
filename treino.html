@@ -462,7 +462,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   // Cycle L → B → strong, always with an R (or a rest) between them. The strong slot alternates C and A;
   // from 11 to 4 days before a race it is always the A rehearsal. After a race the cycle starts again at L.
   var CYCLE = ['L','B','F'];
-  // Lucas's choice (06/12/2026): the long run on Saturday or Sunday, when he doesn't work.
+  // Lucas's choice (06/12/2026): the long run on Saturday (Sunday if Saturday is taken), then Sunday off before the work week.
   var WEEKEND_L_FROM = '2026-12-07', WEEK_CYCLE = ['B','F'];
   function weekend(s){ var w = new Date(s+'T12:00:00').getDay(); return w === 0 || w === 6; }
   var PLAN_START = '2026-11-08', START_TYPE = 'C'; // last session done before this plan started
@@ -586,13 +586,15 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
       else if (rests[d]) t = 'off';
       else if (streak >= MAX_STREAK && !keep[d] && f !== 'A3' && fixedAt(nxt) !== 'eve') t = 'auto'; // no automatic rest right before the rest on the eve of a race
       else if (fixedAt(nxt) === 'A3' && !rests[nxt] && streak + 1 >= MAX_STREAK && !keep[d]) t = 'auto'; // the 7th day would fall on the light A: rest one day earlier
+      else if (d >= WEEKEND_L_FROM && !f && !keep[d] && streak + 1 >= MAX_STREAK && new Date(nxt+'T12:00:00').getDay() === 6 && !rests[nxt] && !fixedAt(nxt) && (!lastL || daysBetween(lastL, nxt) >= 5)) t = 'auto'; // the 7th day would fall on the Saturday L: rest one day earlier
       else if (f) t = f;
+      else if (d >= WEEKEND_L_FROM && prev === 'L' && new Date(d+'T12:00:00').getDay() === 0 && !keep[d]) t = 'auto'; // Sunday after the Saturday L: rest before the work week
       else if (hard(prev)) t = 'R';
       else if (fixedAt(nxt) === 'A3' && !rests[nxt]) t = 'R';
       else {
         var slot;
         if (d >= WEEKEND_L_FROM){
-          // From 07/12/2026 the L lives on the weekend (Saturday, or Sunday when Saturday can't take it);
+          // From 07/12/2026 the L lives on the weekend (Saturday first, Sunday when Saturday can't take it);
           // on weekdays the cycle is only B and the strong one, and the weekday before a due L stays easy.
           var lDue = !lastL || daysBetween(lastL, d) >= 5;
           if (lDue && weekend(d)) slot = 'L';
