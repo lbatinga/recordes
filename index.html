@@ -4933,8 +4933,6 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     o.dt = tierOf(o.days, daysTiers(st, k));
     o.walk = st.walk[k] || 0;
     o.wt = tierOf(o.walk, walkTiers(st, k));
-    var wp = (weight.points || []).filter(function(p){ return p.d && p.d.slice(0, 7) === k; });
-    o.wDelta = wp.length >= 2 ? Math.round((wp[wp.length - 1].kg - wp[0].kg) * 10) / 10 : null;
     return o;
   }
   async function makeRecapCard(k){
@@ -4978,28 +4976,36 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var dy = py - (by + 531);
     by += dy;
     g.save(); g.setLineDash([16, 12]); g.strokeStyle = '#D9DEE3'; g.lineWidth = 4; g.beginPath(); g.moveTo(bx + 70, by + 580); g.lineTo(bx + bw - 70, by + 580); g.stroke(); g.restore();
+    // Medals side by side (2 or 3, walking only when there was any), then the month's highlights: records and races.
     function medal(x, y, tier, label, value){
       var col = tier >= 0 ? TIER_COLORS[tier] : { o: '#F4F6F8', m: '#E3E7EB', i: '#F4F6F8' }, ink = tier >= 0 ? col.o : '#6B7280';
-      g.fillStyle = col.o; g.beginPath(); g.arc(x, y, 62, 0, Math.PI * 2); g.fill();
-      if (tier < 0){ g.save(); g.setLineDash([12, 9]); g.strokeStyle = '#8A939D'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 59, 0, Math.PI * 2); g.stroke(); g.restore(); }
-      g.fillStyle = col.m; g.beginPath(); g.arc(x, y, 53, 0, Math.PI * 2); g.fill();
-      g.fillStyle = col.i; g.beginPath(); g.arc(x, y, 42, 0, Math.PI * 2); g.fill();
-      if (label === 'Caminhada'){ g.save(); g.translate(x - 26, y - 27); g.scale(2.2, 2.2); g.fillStyle = ink; g.fill(new Path2D(WALK_PATH)); g.restore(); }
-      else { g.save(); g.fillStyle = ink; g.font = '800 30px ' + UI; g.textAlign = 'center'; g.fillText(label === 'Km do mês' ? 'km' : 'dias', x, y + 10); g.restore(); }
-      g.fillStyle = '#15181C'; g.font = '700 34px ' + UI; g.fillText(tier >= 0 ? TIER_NAMES[tier] : 'Sem medalha', x + 90, y - 8);
-      g.fillStyle = '#5E6772'; g.font = '500 30px ' + UI; g.fillText(label + ': ' + value, x + 90, y + 32);
+      g.fillStyle = col.o; g.beginPath(); g.arc(x, y, 58, 0, Math.PI * 2); g.fill();
+      if (tier < 0){ g.save(); g.setLineDash([12, 9]); g.strokeStyle = '#8A939D'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 55, 0, Math.PI * 2); g.stroke(); g.restore(); }
+      g.fillStyle = col.m; g.beginPath(); g.arc(x, y, 49, 0, Math.PI * 2); g.fill();
+      g.fillStyle = col.i; g.beginPath(); g.arc(x, y, 39, 0, Math.PI * 2); g.fill();
+      if (label === 'Caminhada'){ g.save(); g.translate(x - 24, y - 25); g.scale(2, 2); g.fillStyle = ink; g.fill(new Path2D(WALK_PATH)); g.restore(); }
+      else { g.save(); g.fillStyle = ink; g.font = '800 28px ' + UI; g.textAlign = 'center'; g.fillText(label === 'Km do mês' ? 'km' : 'dias', x, y + 10); g.restore(); }
+      g.save(); g.textAlign = 'center';
+      g.fillStyle = '#15181C'; g.font = '700 32px ' + UI; g.fillText(tier >= 0 ? TIER_NAMES[tier] : 'Sem medalha', x, y + 102);
+      g.fillStyle = '#5E6772'; g.font = '500 26px ' + UI; g.fillText(label, x, y + 140);
+      g.fillStyle = '#3A424C'; g.font = '700 30px ' + UI; g.fillText(value, x, y + 178);
+      g.restore();
     }
-    // walking has its own medal: a third row when there was any (rows a bit closer, one highlight less)
-    var hasW = o.walk > 0, my = hasW ? [665, 790, 915] : [680, 820];
-    medal(bx + 140, by + my[0], o.kt, 'Km do mês', fmtKm(o.km) + ' km');
-    medal(bx + 140, by + my[1], o.dt, 'Dias ativos', String(o.days));
-    if (hasW) medal(bx + 140, by + my[2], o.wt, 'Caminhada', fmt1(o.walk) + ' km');
+    var ms3 = [[o.kt, 'Km do mês', fmtKm(o.km) + ' km'], [o.dt, 'Dias ativos', o.days + (o.days === 1 ? ' dia' : ' dias')]];
+    if (o.walk > 0) ms3.push([o.wt, 'Caminhada', fmt1(o.walk) + ' km']);
+    var colW = (bw - 140) / ms3.length;
+    ms3.forEach(function(m, i){ medal(bx + 70 + colW * (i + 0.5), by + 670, m[0], m[1], m[2]); });
     var hl = [];
-    if (o.prs.length) hl.push(['#D92D27', 'Recorde em ' + joinPt(o.prs.slice(0, 3).map(function(pk){ return DIST_BY[pk].label; })) + (o.prs.length > 3 ? ' e mais' : '')]);
+    if (o.prs.length){
+      var pl = o.prs.map(function(pk){ return DIST_BY[pk].label; });
+      hl.push(['#D92D27', (pl.length === 1 ? 'Recorde em ' : 'Recordes em ') + (pl.length > 4 ? pl.slice(0, 4).join(', ') + ' e mais ' + (pl.length - 4) : joinPt(pl))]);
+    }
     if (o.races.length) hl.push(['#2B4BD8', (o.races.length === 1 ? 'Prova: ' : 'Provas: ') + joinPt(o.races)]);
-    if (o.wDelta != null && o.wDelta !== 0) hl.push(['#3A424C', 'Peso no mês: ' + (o.wDelta > 0 ? '+' : '−') + fmt1(Math.abs(o.wDelta)) + ' kg']);
-    hl.slice(0, (dy > 20 ? 2 : 3) - (hasW ? 1 : 0)).forEach(function(x, i){
-      var yy = by + (hasW ? 1030 : 945) + i * 52;
+    if (hl.length){
+      g.save(); g.setLineDash([16, 12]); g.strokeStyle = '#D9DEE3'; g.lineWidth = 4; g.beginPath(); g.moveTo(bx + 70, by + 885); g.lineTo(bx + bw - 70, by + 885); g.stroke(); g.restore();
+    }
+    hl.forEach(function(x, i){
+      var yy = by + 950 + i * 56;
       g.fillStyle = x[0]; g.beginPath(); g.arc(bx + 82, yy - 11, 9, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#15181C'; fitFont(g, x[1], '700', UI, 36, bw - 180); g.fillText(x[1], bx + 104, yy);
     });
