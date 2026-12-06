@@ -598,6 +598,9 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
           // on weekdays the cycle is only B and the strong one, and the weekday before a due L stays easy.
           var lDue = !lastL || daysBetween(lastL, d) >= 5;
           if (lDue && weekend(d)) slot = 'L';
+          // Monday after the L weekend is easy, so the week reads R, forte, R, B, R with no two R in a row
+          // (unless Wednesday is the light A: then Tuesday must be the R and Monday takes the session).
+          else if (new Date(d+'T12:00:00').getDay() === 1 && isRest(prev) && out[addDays(d,-2)] === 'L' && fixedAt(addDays(d,2)) !== 'A3') slot = 'R';
           else if (lDue && weekend(nxt) && !weekend(d) && !rests[nxt] && !fixedAt(nxt) && streak + 1 < MAX_STREAK) slot = 'R'; // (if tomorrow is the automatic rest, today can be hard)
           else { slot = WEEK_CYCLE[wq % WEEK_CYCLE.length]; wq++; }
         } else { slot = CYCLE[qi % CYCLE.length]; qi++; }

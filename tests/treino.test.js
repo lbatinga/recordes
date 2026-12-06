@@ -34,8 +34,9 @@ test('desde 07/12/2026 o longão cai no sábado (no domingo, se o sábado estive
   ls.forEach((d, i) => { if (i) assert.ok((new Date(d) - new Date(ls[i - 1])) / 86400000 >= 5, 'dois L na mesma semana: ' + d); });
   const fortes = dias.filter((d) => /^[ABCL]$/.test(p[d]));
   fortes.forEach((d, i) => { if (i) assert.notEqual(new Date(d) - new Date(fortes[i - 1]), 86400000, 'dois treinos seguidos sem R: ' + d); });
-  // semana comum: sáb L, dom descanso, seg forte, ter R, qua B, qui R, sex R
-  assert.equal(linha(p, '2026-12-19', '2026-12-25'), 'L auto A R B R R');
+  // semana comum: sáb L, dom descanso, seg R, ter forte, qua R, qui B, sex R (nunca dois R seguidos)
+  assert.equal(linha(p, '2026-12-19', '2026-12-25'), 'L auto R A R B R');
+  dias.filter((d) => d >= '2026-12-12').forEach((d, i, a) => { if (i) assert.ok(!(p[d] === 'R' && p[a[i - 1]] === 'R'), 'dois R seguidos: ' + d); });
   ls.forEach((d) => assert.equal(sem(d), 6, 'sem nada no sábado, o L é no sábado: ' + d));
   // descanso marcado no sábado: o L vai pro domingo e volta pro sábado na semana seguinte
   const q = loadTreino('2026-12-06T10:00:00', { rests: Object.assign({ '2026-12-19': true }, BASE.rests), races: [{ d: '2026-12-06', name: 'E', km: 5 }] }).plan('2027-01-03');
