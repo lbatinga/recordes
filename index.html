@@ -538,7 +538,8 @@ details.sec[open] .sec-i::before{content:"−"}
   .ev-w{display:block!important}.ev-nw{display:none!important}
 }
 /* Início and Marcos on wide screens (06/12/2026) */
-.ini-duo>.ini-r>h2:first-child,.ini-duo:first-child>.ini-l:first-child>.sec-hd{margin-top:18px}
+.ini-duo>.ini-r>h2:first-child{margin-top:30px}
+.ini-duo>.ini-l:first-child>.sec-hd{margin-top:18px}
 .ini-duo>.coach-card{margin-top:18px}
 @media (min-width:640px){
   .ini-duo:not(.ini-one){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;grid-template-areas:"r l" "c c"}
@@ -1111,7 +1112,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-06i';
+  var APP_VER = '2026-12-06j';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
