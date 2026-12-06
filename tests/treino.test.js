@@ -17,10 +17,29 @@ test('agenda até a Santander bate com a tabela do plano', () => {
 
 test('ciclo L → B → forte, sempre com R ou descanso entre eles, e o forte alterna C e A', () => {
   const t = loadTreino(HOJE, { rests: BASE.rests, races: [] });
-  const p = t.plan('2027-02-28'), dias = Object.keys(p).sort().filter((d) => d > '2026-11-09');
+  // até 06/12/2026; dali em diante o L mora no fim de semana (teste abaixo)
+  const p = t.plan('2027-02-28'), dias = Object.keys(p).sort().filter((d) => d > '2026-11-09' && d < '2026-12-07');
   const fortes = dias.filter((d) => /^[ABCL]$/.test(p[d]));
   fortes.forEach((d, i) => { if (i) assert.notEqual(new Date(d) - new Date(fortes[i - 1]), 86400000, 'dois treinos seguidos sem R: ' + d); });
   assert.match(fortes.map((d) => p[d]).join(''), /^C(LBALBC)*(LBA(LB)?|LB?)?$/);
+});
+
+test('desde 07/12/2026 o longão cai no sábado ou no domingo, um por semana, e a semana segue L → B → forte', () => {
+  const sem = (d) => new Date(d + 'T12:00:00').getDay();
+  const t = loadTreino('2026-12-06T10:00:00', { rests: BASE.rests, races: [{ d: '2026-12-06', name: 'E', km: 5 }] });
+  const p = t.plan('2027-03-31'), dias = Object.keys(p).sort().filter((d) => d >= '2026-12-07');
+  const ls = dias.filter((d) => p[d] === 'L');
+  assert.ok(ls.length >= 15, 'poucos longões: ' + ls.length);
+  ls.forEach((d) => assert.ok(sem(d) === 0 || sem(d) === 6, 'L fora do fim de semana: ' + d));
+  ls.forEach((d, i) => { if (i) assert.ok((new Date(d) - new Date(ls[i - 1])) / 86400000 >= 5, 'dois L na mesma semana: ' + d); });
+  const fortes = dias.filter((d) => /^[ABCL]$/.test(p[d]));
+  fortes.forEach((d, i) => { if (i) assert.notEqual(new Date(d) - new Date(fortes[i - 1]), 86400000, 'dois treinos seguidos sem R: ' + d); });
+  // semana comum: dom L, seg R, ter B, qua R, qui forte, sex R, sáb descanso
+  assert.equal(linha(p, '2026-12-13', '2026-12-19'), 'L R B R A R auto');
+  // descanso marcado no domingo: o L vai pro sábado
+  const q = loadTreino('2026-12-06T10:00:00', { rests: Object.assign({ '2026-12-20': true }, BASE.rests), races: [{ d: '2026-12-06', name: 'E', km: 5 }] }).plan('2026-12-27');
+  assert.ok(q['2026-12-19'] === 'L' || q['2026-12-26'] === 'L' || q['2026-12-27'] === 'L', JSON.stringify(q));
+  Object.keys(q).filter((d) => q[d] === 'L' && d >= '2026-12-07').forEach((d) => assert.ok(sem(d) === 0 || sem(d) === 6, d));
 });
 
 test('no máximo 6 dias seguidos de treino; "Treinar mesmo assim" desfaz o descanso automático', () => {

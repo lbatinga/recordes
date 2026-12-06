@@ -462,6 +462,9 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   // Cycle L → B → strong, always with an R (or a rest) between them. The strong slot alternates C and A;
   // from 11 to 4 days before a race it is always the A rehearsal. After a race the cycle starts again at L.
   var CYCLE = ['L','B','F'];
+  // Lucas's choice (06/12/2026): the long run on Saturday or Sunday, when he doesn't work.
+  var WEEKEND_L_FROM = '2026-12-07', WEEK_CYCLE = ['B','F'];
+  function weekend(s){ var w = new Date(s+'T12:00:00').getDay(); return w === 0 || w === 6; }
   var PLAN_START = '2026-11-08', START_TYPE = 'C'; // last session done before this plan started
   // Races come from the Recordes "Provas" tab (plan/races). The Santander stays only as a fallback for
   // when the page runs on its own. Race week never moves: light A 3 days before, R 2 days before, rest the day before.
@@ -571,7 +574,7 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
   function isRest(t){ return t==='off' || t==='eve' || t==='auto'; }
   function buildPlan(rests, until){
     // qi starts on the strong slot: the first session of this plan was the A rehearsal of 10/11.
-    var out = {}, prev = START_TYPE, qi = 2, nextF = 'C', streak = START_STREAK, d = addDays(PLAN_START, 1);
+    var out = {}, prev = START_TYPE, qi = 2, nextF = 'C', streak = START_STREAK, d = addDays(PLAN_START, 1), lastL = null, wq = 0;
     // knee: a mark turns the next strong session (A or C) into an R, as long as it comes within 14 days
     var kd = Object.keys(CFG.knee || {}).filter(function(k){ return CFG.knee[k]; }).sort(), kq = 0, kneeTill = null;
     out[PLAN_START] = START_TYPE;
@@ -587,13 +590,22 @@ details ul{margin:0 0 14px; padding-left:20px; display:flex; flex-direction:colu
       else if (hard(prev)) t = 'R';
       else if (fixedAt(nxt) === 'A3' && !rests[nxt]) t = 'R';
       else {
-        var slot = CYCLE[qi % CYCLE.length]; qi++;
+        var slot;
+        if (d >= WEEKEND_L_FROM){
+          // From 07/12/2026 the L lives on the weekend (Saturday, or Sunday when Saturday can't take it);
+          // on weekdays the cycle is only B and the strong one, and the weekday before a due L stays easy.
+          var lDue = !lastL || daysBetween(lastL, d) >= 5;
+          if (lDue && weekend(d)) slot = 'L';
+          else if (lDue && weekend(nxt) && !weekend(d) && !rests[nxt] && !fixedAt(nxt) && streak + 1 < MAX_STREAK) slot = 'R'; // (if tomorrow is the automatic rest, today can be hard)
+          else { slot = WEEK_CYCLE[wq % WEEK_CYCLE.length]; wq++; }
+        } else { slot = CYCLE[qi % CYCLE.length]; qi++; }
         if (slot === 'F'){
           if (kneeTill && d <= kneeTill){ t = 'Rk'; kneeTill = null; }
           else { t = preRace(d) ? 'A' : nextF; nextF = t==='A' ? 'C' : 'A'; }
         } else t = slot;
       }
-      if (t === 'race') qi = 0;
+      if (t === 'race'){ qi = 0; wq = 0; }
+      if (t === 'L') lastL = d;
       out[d] = t; prev = t; streak = isRest(t) ? 0 : streak + 1; d = nxt;
     }
     return out;
