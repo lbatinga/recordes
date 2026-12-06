@@ -1043,7 +1043,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-06a';
+  var APP_VER = '2026-12-06b';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2622,7 +2622,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     function left(v, tiers, tier, unit){
       if (tier >= tiers.length - 1) return '';
       var f = tiers[tier + 1] - v;
-      var txt = unit === 'km' ? 'Faltam ' + fmtKmShort(Math.ceil(f * 10) / 10) + ' km' : (f === 1 ? 'Falta 1' : 'Faltam ' + f);
+      var txt = unit === 'km' ? 'Faltam ' + fmtKm(Math.ceil(f * 100 - 1e-6) / 100) + ' km' : (f === 1 ? 'Falta 1' : 'Faltam ' + f);
       return '<p class="mc-n">' + txt + ' pro ' + TIER_NAMES[tier + 1].toLowerCase() + '</p>';
     }
     var wNow = st.walk[now] || 0, wt = walkTiers(st, now), wtier = tierOf(wNow, wt);
