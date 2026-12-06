@@ -412,7 +412,7 @@ details.sec[open] .sec-i::before{content:"−"}
 .mc-row{grid-column:1/-1;display:flex;align-items:center;gap:14px;text-align:left}.mc-row>div{flex:1;min-width:0}
 .md-card{padding:14px 12px;text-align:center}
 .medal{display:block;margin:0 auto}
-.medal.locked{opacity:.55}
+.medal.locked{opacity:1}
 .md-name{margin:8px 0 0;font-weight:700;font-size:15px}
 .md-tier{margin:0;font-family:var(--font-num-s);font-weight:800;font-size:20px}
 .md-val{margin:2px 0 0;font-family:var(--font-num-s);font-weight:800;font-size:22px;color:var(--ink)}
@@ -2571,18 +2571,21 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   function tierOf(v, tiers){ var t = -1; tiers.forEach(function(x, i){ if (v >= x) t = i; }); return t; }
 
   function medalSVG(kind, tier, txt, size){
-    var c = tier >= 0 ? TIER_COLORS[tier] : { o:'#8A939D', m:'#B9C0C7', i:'#E6E9EC', b:'#7A838D' };
+    // Not won yet: full strength (no fading), dashed rim, grey icon and a dark band so the number inside reads well.
+    var c = tier >= 0 ? TIER_COLORS[tier] : { o:'#F4F6F8', m:'#E3E7EB', i:'#F4F6F8', b:'#4B5563' }, ink = tier >= 0 ? '#15181C' : '#6B7280';
     var icon = kind === 'walk'
       ? '<g transform="translate(26 21) scale(2)"><path fill="#15181C" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></g>'
       : kind === 'km'
       ? '<path d="M36 58 C44 36, 56 58, 64 36" fill="none" stroke="#15181C" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="58" r="4.5" fill="#15181C"/><path d="M64 28 l0 12 M64 28 l8 3.5 l-8 3.5" fill="none" stroke="#15181C" stroke-width="3.5" stroke-linejoin="round"/>'
       : '<rect x="33" y="31" width="34" height="30" rx="4" fill="none" stroke="#15181C" stroke-width="4.5"/><path d="M33 40 h34" stroke="#15181C" stroke-width="4.5"/><path d="M41 27 v8 M59 27 v8" stroke="#15181C" stroke-width="4.5" stroke-linecap="round"/><circle cx="43" cy="49" r="2.6" fill="#15181C"/><circle cx="50" cy="49" r="2.6" fill="#15181C"/><circle cx="57" cy="49" r="2.6" fill="#15181C"/><circle cx="43" cy="55" r="2.6" fill="#15181C"/>';
+    if (tier < 0) icon = icon.replace(/#15181C/g, ink);
     return '<svg class="medal' + (tier < 0 ? ' locked' : '') + '" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" aria-hidden="true">' +
-      '<circle cx="50" cy="50" r="48" fill="' + c.o + '"/><circle cx="50" cy="50" r="43" fill="' + c.m + '"/><circle cx="50" cy="50" r="35" fill="' + c.i + '"/>' +
+      '<circle cx="50" cy="50" r="48" fill="' + c.o + '"/>' + (tier < 0 ? '<circle cx="50" cy="50" r="46" fill="none" stroke="#8A939D" stroke-width="3" stroke-dasharray="7 5"/>' : '') +
+      '<circle cx="50" cy="50" r="41" fill="' + c.m + '"/><circle cx="50" cy="50" r="35" fill="' + c.i + '"/>' +
       icon +
       (tier === 3 ? '<path d="M78 14 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z" fill="#fff"/><path d="M20 22 l2 4.5 l4.5 2 l-4.5 2 l-2 4.5 l-2 -4.5 l-4.5 -2 l4.5 -2 Z" fill="#fff"/>' : '') +
-      '<path d="M8 66 H92 L86 82 H14 Z" fill="' + c.b + '"/>' +
-      '<text x="50" y="78.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="15" fill="#fff">' + txt + '</text>' +
+      '<path d="M6 64 H94 L88 84 H12 Z" fill="' + c.b + '"/>' +
+      '<text x="50" y="79.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="17" fill="#fff">' + txt + '</text>' +
       '</svg>';
   }
 
