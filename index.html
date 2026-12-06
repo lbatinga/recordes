@@ -537,6 +537,20 @@ details.sec[open] .sec-i::before{content:"−"}
   .ev-grid:not(.ev-one) .ev-p .panel,.ev-grid:not(.ev-one) .ev-f .panel{flex:1}
   .ev-w{display:block!important}.ev-nw{display:none!important}
 }
+/* Início and Marcos on wide screens (06/12/2026) */
+.ini-duo>.ini-r>h2:first-child{margin-top:30px}
+.ini-duo>.ini-l:first-child>.sec-hd{margin-top:18px}
+.ini-duo>.coach-card{margin-top:18px}
+@media (min-width:640px){
+  .ini-duo:not(.ini-one){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;grid-template-areas:"r l" "c c"}
+  .ini-duo:not(.ini-one)>.ini-r{grid-area:r}.ini-duo:not(.ini-one)>.ini-l{grid-area:l}.ini-duo:not(.ini-one)>.coach-card{grid-area:c;margin:18px 0 0}
+  .ini-duo:not(.ini-one)>div{display:flex;flex-direction:column;min-width:0}
+  .ini-duo:not(.ini-one)>div>article{flex:1;display:flex;flex-direction:column}
+  .ini-duo:not(.ini-one)>div>article>.bib-body{flex:1}
+  .ini-duo:not(.ini-one)>div>h2,.ini-duo:not(.ini-one) .sec-hd{margin:18px 0 12px!important;min-height:26px;display:flex;align-items:center;justify-content:space-between}
+  .ini-duo:not(.ini-one) .sec-hd h2{margin:0!important}
+  .pvb-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 
 /* history */
 .hist{list-style:none;margin:0;padding:0}
@@ -1098,7 +1112,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-06i';
+  var APP_VER = '2026-12-06j';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2130,7 +2144,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     return '<h2>Semana e mês</h2><div class="panel wm">' + rows + '</div>';
   }
 
-  function racesSection(){
+  function racesSection(inBody){
     var today = dayOnly(new Date());
     var up = RACES.map(function(r){
       var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.date);
@@ -2149,7 +2163,9 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         (best ? '<p class="race-goal">Bater ' + fmtTime(best.t) + '</p>' : '') +
         '</div><div class="bib-foot"></div></article>';
     }).join('');
-    if (view !== 'inicio') return '';
+    /* Since 06/12/2026 the next race card is drawn by body(), beside the last workout on wide
+       screens; #races stays empty unless asked from there. */
+    if (view !== 'inicio' || !inBody) return '';
     return nextRaceCard(up);
   }
 
@@ -3726,10 +3742,13 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     }
 
     if (view === 'inicio') {
-      if (COACH) html += '<button type="button" class="coach-card" data-coach-open><span class="cc-t"><b>Treino do dia</b><span class="cc-s">Treino de hoje, descanso e anotações</span></span><i aria-hidden="true">›</i></button>';
+      var nr = racesSection(true);
       var last = all[all.length - 1];
       var ae = analyze(state.sessions, last.env === 'esteira' ? 'esteira' : 'rua');
-      html += '<div class="sec-hd"><h2>Último treino</h2><button type="button" class="linkbtn" data-goview="evolucao">Todos os treinos</button></div>' + hero(last, ae.tables);
+      // Next race and last workout side by side from 640px (06/12/2026); on phones, stacked as before.
+      html += '<div class="ini-duo' + (nr ? '' : ' ini-one') + '">' + (nr ? '<div class="ini-r">' + nr + '</div>' : '') +
+        (COACH ? '<button type="button" class="coach-card" data-coach-open><span class="cc-t"><b>Treino do dia</b><span class="cc-s">Treino de hoje, descanso e anotações</span></span><i aria-hidden="true">›</i></button>' : '') +
+        '<div class="ini-l"><div class="sec-hd"><h2>Último treino</h2><button type="button" class="linkbtn" data-goview="evolucao">Todos os treinos</button></div>' + hero(last, ae.tables) + '</div></div>';
       html += weekMonthPanel(all);
       html += weightCard();
       html += metasSection();
