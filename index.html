@@ -499,6 +499,44 @@ details.sec[open] .sec-i::before{content:"−"}
 .lg-x::before{background:var(--rec)}
 .legend .lg-n::before{display:none}
 .lg-p::before{background:var(--prova)}
+/* Evolução (06/12/2026) */
+.ev-pad{padding:14px}
+.ev-m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.ev-kv{min-width:0}
+.ev-kv b{display:block;font-family:var(--font-num-s);font-weight:800;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}
+.ev-kv span{display:block;font-size:13px;color:var(--muted);line-height:1.3}
+.ev-kv em{display:block;font-style:normal;font-size:13px;font-weight:700;line-height:1.3;margin-top:2px;color:var(--muted)}
+.ev-up{color:var(--ok)!important}.ev-dn{color:var(--rec)!important}
+.ev-note{margin:10px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
+.ev-tr{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:6px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.ev-tr:last-of-type{border-bottom:0}
+.ev-n{font-weight:700;font-size:15px;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+.ev-n small{display:block;font-weight:500;font-size:12.5px;color:var(--muted)}
+.ev-t{font-family:var(--font-num-s);font-weight:800;font-size:24px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev-best{color:#C98A00}
+:root[data-theme="dark"] .ev-best{color:#FFD45C}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ev-best{color:#FFD45C}}
+.ev-d{font-size:13px;font-weight:700;text-align:right;white-space:nowrap}
+.ev-fr{display:grid;grid-template-columns:88px minmax(0,1fr) 46px;grid-template-rows:auto auto;gap:2px 10px;align-items:center;padding:8px 0}
+.ev-fr .ev-n{grid-row:1 / 3}
+.ev-fb{height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.ev-fb i{display:block;height:100%;background:var(--prova);border-radius:5px}
+.ev-fv{font-family:var(--font-num-s);font-weight:800;font-size:22px;line-height:1;text-align:right}
+.ev-fs{grid-column:2 / 4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);line-height:1.3}
+.ev-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 14px;grid-template-areas:"p" "c" "f"}
+.ev-p{grid-area:p}.ev-c{grid-area:c}.ev-f{grid-area:f}.ev-a{min-width:0}
+.ev-w{display:none!important}
+.ev-dot{opacity:.3}
+.ev-line{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.ev-line.ev-rua{stroke:var(--rua)}.ev-line.ev-esteira{stroke:var(--esteira)}
+.ev-race{fill:var(--prova);stroke:var(--surface);stroke-width:2}
+@media (min-width:640px){
+  .ev-m{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ev-grid:not(.ev-one){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"p f" "c c"}
+  .ev-grid:not(.ev-one) .ev-p,.ev-grid:not(.ev-one) .ev-f{display:flex;flex-direction:column}
+  .ev-grid:not(.ev-one) .ev-p .panel,.ev-grid:not(.ev-one) .ev-f .panel{flex:1}
+  .ev-w{display:block!important}.ev-nw{display:none!important}
+}
 
 /* history */
 .hist{list-style:none;margin:0;padding:0}
@@ -1060,7 +1098,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-06h';
+  var APP_VER = '2026-12-06i';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2238,47 +2276,145 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       RECS.map(function(r){ return recRow(r, best, list); }).join('') + '</div>';
   }
 
-  function chart(pts){
-    var W = 340, H = 176, L = 58, R = 12, T = 14, B = 28;
-    var w = W - L - R, h = H - T - B;
-    var ps = pts.map(function(p){ return p.pace; });
-    var lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
-    var padv = Math.max(15, (hi - lo) * 0.12);
-    lo -= padv; hi += padv;
-    function y(v){ return T + (v - lo) / (hi - lo) * h; }
-    function x(i){ return L + (i / (pts.length - 1)) * w; }
-    var range = hi - lo;
-    var step = range < 150 ? 30 : (range > 480 ? 120 : 60);
-    var g = '';
-    for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) {
-      var yy = y(v).toFixed(1);
-      g += '<line class="gridline" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/>' +
-           '<text class="axis" x="' + (L - 6) + '" y="' + (+yy + 4).toFixed(1) + '" text-anchor="end">' + fmtPaceAxis(v) + '</text>';
+  /* ---------- Evolução (06/12/2026): month so far, 5 km races, pace trend, breath ---------- */
+  // Speed for a pace, cut (never rounded) to 2 decimals.
+  function fmtSpd(pace){ var v = 3600 / pace; return (Math.floor(v * 100 + 1e-6) / 100).toFixed(2).replace('.', ',') + ' km/h'; }
+  // Difference between two times, cut to tenths: "1min00,9s", "45,3s".
+  function fmtGap(sec){
+    var t = Math.floor(Math.abs(sec) * 10 + 1e-6) / 10;
+    if (t >= 60) return fmtOff(t);
+    var w = Math.floor(t), d = Math.round((t - w) * 10);
+    return w + (d ? ',' + d : '') + 's';
+  }
+  function evoName(s){ return raceShort(s).replace(/\s+20\d\d$/, ''); }
+  function evoMonth(all){
+    var now = new Date(), day = now.getDate();
+    var curStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    var prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    var prevDim = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+    var prevEnd = new Date(prevStart.getFullYear(), prevStart.getMonth(), Math.min(day, prevDim), 23, 59, 59);
+    var prevLast = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+    function pick(from, to){ return all.filter(function(s){ return s.d && s.d >= from && s.d <= to; }); }
+    function sum(l, f){ return l.reduce(function(a, s){ return a + f(s); }, 0); }
+    function street(l){
+      var r = l.filter(function(s){ return s.env === 'rua' && !s.walk; });
+      var km = sum(r, function(s){ return s.km; });
+      return km > 0 ? sum(r, function(s){ return s.time; }) / km : 0;
     }
-    var d = pts.map(function(p, i){ return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.pace).toFixed(1); }).join(' ');
-    var fastest = Infinity;
-    var dots = pts.map(function(p, i){
-      // red = fastest of all charted workouts up to that day
-      var isRec = p.pace < fastest; if (isRec) fastest = p.pace;
-      return '<circle class="pt ' + (p.env === 'esteira' ? 'pt-e' : p.race ? 'pt-p' : 'pt-r') + (isRec ? ' rec' : '') + '" cx="' + x(i).toFixed(1) + '" cy="' + y(p.pace).toFixed(1) + '" r="4">' +
-             '<title>' + fmtDate(p.d, otherYear(p.d)) + (showSrc() ? ', ' + srcWord(p) : '') + ': ' + fmtPace(p.pace) + ' por km</title></circle>';
+    var cur = pick(curStart, now), cmp = pick(prevStart, prevEnd), prev = pick(prevStart, prevLast);
+    var km = sum(cur, function(s){ return s.km; }), kmB = sum(cmp, function(s){ return s.km; });
+    var pc = street(cur), pp = street(prev);
+    var races = cur.filter(function(s){ return s.race; });
+    var mName = MON_FULL[now.getMonth()], pName = MON_FULL[prevStart.getMonth()];
+    function kv(big, lbl, extra){ return '<div class="ev-kv"><b>' + big + '</b><span>' + lbl + '</span>' + (extra || '') + '</div>'; }
+    var h = kv(fmtKmShort(km) + ' km', 'em ' + cur.length + (cur.length === 1 ? ' treino' : ' treinos'),
+        '<em class="' + (km >= kmB ? 'ev-up' : 'ev-dn') + '">' + fmtKmShort(kmB) + ' km até ' + Math.min(day, prevDim) + '/' + (prevStart.getMonth() + 1) + '</em>');
+    h += pc ? kv(fmtOff(pc), 'pace médio na rua, por km (' + fmtSpd(pc) + ')',
+        pp ? '<em class="' + (pc <= pp ? 'ev-up' : 'ev-dn') + '">' + pName + ': ' + fmtOff(pp) + ' (' + fmtSpd(pp) + ')</em>' : '')
+      : kv('–', 'pace médio na rua', '<em>nenhum treino na rua ainda</em>');
+    h += kv(fmtTime(sum(cur, function(s){ return s.time; })), 'tempo de treino');
+    h += kv(races.length + (races.length === 1 ? ' prova' : ' provas'), races.length ? esc(races.map(evoName).join(', ')) : 'nenhuma ainda');
+    return '<h2 class="first">' + cap1(mName) + ' até agora</h2><div class="panel ev-pad"><div class="ev-m">' + h + '</div>' +
+      '<p class="ev-note">Km e treinos comparam com os mesmos dias de ' + pName + '. O pace compara com ' + pName + ' inteiro.</p></div>';
+  }
+  function evoRaces5(all){
+    return all.filter(function(s){ return s.race && s.d && Math.abs(s.km - 5) < 1e-6 && s.time > 0; })
+      .sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  }
+  function evoRaces(rs){
+    var best = Math.min.apply(null, rs.map(function(s){ return s.time; }));
+    var rows = rs.map(function(s, i){
+      var isB = s.time === best, d = i ? s.time - rs[i - 1].time : 0;
+      return '<div class="ev-tr"><span class="ev-n">' + esc(evoName(s)) + '<small>' + fmtShort(s.d) + '/' + String(s.d.getFullYear()).slice(-2) + '</small></span>' +
+        '<span class="ev-t' + (isB ? ' ev-best' : '') + '">' + fmtOff(s.time) + (isB && rs.length > 1 ? ' ★' : '') + '</span>' +
+        '<span class="ev-d ' + (d < 0 ? 'ev-up' : 'ev-dn') + '">' + (i && Math.abs(d) >= 0.1 ? (d < 0 ? '−' : '+') + fmtGap(d) : '') + '</span></div>';
     }).join('');
-    // A mark where each month starts (left out when too close to the previous one).
-    var xl = '', lastX = -99;
-    pts.forEach(function(p, i){
-      if (!p.d) return;
-      var q = i ? pts[i - 1].d : null;
-      if (q && q.getMonth() === p.d.getMonth() && q.getFullYear() === p.d.getFullYear()) return;
-      var xx = x(i);
-      if (xx - lastX < 30) return;
-      lastX = xx;
-      var lbl = MON[p.d.getMonth()] + (p.d.getMonth() === 0 ? '/' + String(p.d.getFullYear()).slice(-2) : '');
-      xl += '<line class="mtick" x1="' + xx.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '"/>' +
-            '<text class="axis" x="' + xx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + (i === 0 ? 'start' : 'middle') + '">' + lbl + '</text>';
+    return '<div class="ev-a ev-p"><h2>Provas de 5 km</h2><div class="panel ev-pad">' + rows +
+      '<p class="ev-note">' + (rs.length > 1 ? '★ melhor tempo. ' : '') + 'Tempo oficial (chip) quando tem; sem chip, o tempo total.</p></div></div>';
+  }
+  function evoBreath(rs){
+    var r = rs.filter(function(s){ return s.hr > 0; }).map(function(s){ return { s: s, v: s.hr / (3600 / s.pace) }; });
+    if (r.length < 2) return '';
+    var lo = Math.min.apply(null, r.map(function(x){ return x.v; })), hi = Math.max.apply(null, r.map(function(x){ return x.v; }));
+    var rows = r.map(function(x){
+      var w = 30 + (hi > lo ? (x.v - lo) / (hi - lo) : 0.5) * 65;
+      return '<div class="ev-fr"><span class="ev-n">' + esc(evoName(x.s)) + '<small>' + fmtShort(x.s.d) + '</small></span>' +
+        '<span class="ev-fb"><i style="width:' + w.toFixed(0) + '%"></i></span><span class="ev-fv">' + (Math.floor(x.v * 10 + 1e-6) / 10).toFixed(1).replace('.', ',') + '</span>' +
+        '<span class="ev-fs">' + Math.round(x.s.hr) + ' bpm · ' + fmtOff(x.s.pace) + '/km · ' + fmtSpd(x.s.pace) + '</span></div>';
+    }).join('');
+    return '<div class="ev-a ev-f"><h2>Fôlego nas provas</h2><div class="panel ev-pad">' + rows +
+      '<p class="ev-note">Batimentos por km/h: quantos bpm custou cada km/h de velocidade. Quanto menor, melhor: o mesmo esforço rendendo mais.</p></div></div>';
+  }
+  /* Pace trend: weekly average per environment (street includes races), smoothed over 3 weeks
+     with workouts; dates on a real time scale. Drawn twice: narrow for phones, wide from 640px. */
+  function evoPace(all){
+    var pts = all.filter(function(s){ return s.d && !s.walk && s.km >= 1 && s.pace > 0; });
+    if (pts.length < 3) return '';
+    var lines = {};
+    ['rua', 'esteira'].forEach(function(k){
+      var wk = {};
+      pts.forEach(function(s){ if (s.env === k) { var w = +weekStart(s.d); (wk[w] = wk[w] || []).push(s.pace); } });
+      var ws = Object.keys(wk).map(Number).sort(function(a, b){ return a - b; });
+      var avg = ws.map(function(w){ return wk[w].reduce(function(a, b){ return a + b; }, 0) / wk[w].length; });
+      lines[k] = ws.map(function(w, i){
+        var a = avg.slice(Math.max(0, i - 1), i + 2);
+        return { t: w + 3.5 * 86400000, p: a.reduce(function(x, y){ return x + y; }, 0) / a.length };
+      });
     });
-    return '<div class="panel chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Pace médio por treino, do mais antigo ao mais recente">' +
-           g + '<text class="axis" x="' + (L + 4) + '" y="11">pace por km</text><path class="path" d="' + d + '"/>' + dots + xl + '</svg></div>' +
-           '<div class="legend">' + (tab === 'ruat' || tab === 'tudo' ? '<span class="lg-r">Rua</span>' : '') + (tab === 'prova' || tab === 'tudo' ? '<span class="lg-p">Prova</span>' : '') + (tab === 'esteira' || tab === 'tudo' ? '<span class="lg-e">Esteira</span>' : '') + '<span class="lg-x">Recorde de pace na época</span></div>';
+    var vals = [];
+    ['rua', 'esteira'].forEach(function(k){ lines[k].forEach(function(o){ vals.push(o.p); }); });
+    pts.forEach(function(s){ if (s.race) vals.push(s.pace); });
+    var sorted = pts.map(function(s){ return s.pace; }).sort(function(a, b){ return a - b; });
+    vals.push(sorted[Math.floor(sorted.length * 0.05)], sorted[Math.floor(sorted.length * 0.95)]);
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var step = hi - lo > 300 ? 120 : 60;
+    lo = Math.floor((lo - 10) / step) * step; hi = Math.ceil((hi + 10) / step) * step;
+    var f = pts[0].d, t0 = +new Date(f.getFullYear(), f.getMonth(), 1);
+    var t1 = Math.max(Date.now(), +pts[pts.length - 1].d) + 3 * 86400000;
+    function svg(W, H, wide){
+      var L = 50, R = 10, T = 10, B = 24, w = W - L - R, h = H - T - B;
+      function x(t){ return L + (t - t0) / (t1 - t0) * w; }
+      function y(p){ return T + (p - lo) / (hi - lo) * h; }
+      var g = '';
+      for (var v = lo; v <= hi + 1e-6; v += step) {
+        var yy = y(v).toFixed(1);
+        g += '<line class="gridline" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/>' +
+          '<text class="axis" x="' + (L - 6) + '" y="' + (+yy + 4).toFixed(1) + '" text-anchor="end">' + fmtPaceAxis(v) + '</text>';
+      }
+      var lastX = -99, m = new Date(t0);
+      while (+m <= t1) {
+        var xx = x(+m);
+        if (xx - lastX >= (wide ? 40 : 26)) {
+          lastX = xx;
+          g += '<line class="mtick" x1="' + xx.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '"/>' +
+            '<text class="axis" x="' + xx.toFixed(1) + '" y="' + (H - 7) + '" text-anchor="' + (+m === t0 ? 'start' : 'middle') + '">' + MON[m.getMonth()] + (m.getMonth() === 0 ? '/' + String(m.getFullYear()).slice(-2) : '') + '</text>';
+        }
+        m = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+      }
+      var dots = '', races = '';
+      pts.forEach(function(s){
+        if (s.pace < lo || s.pace > hi) return;
+        var c = '<circle cx="' + x(+s.d).toFixed(1) + '" cy="' + y(s.pace).toFixed(1) + '" r="' + (s.race ? 5 : 3) + '"';
+        var tt = '<title>' + fmtDate(s.d, otherYear(s.d)) + ', ' + (s.race ? 'prova, ' + esc(raceShort(s)) : s.env) + ': pace ' + fmtPace(s.pace) + ' por km (' + fmtSpd(s.pace) + ')</title></circle>';
+        if (s.race) races += c + ' class="ev-race">' + tt;
+        else dots += c + ' class="ev-dot ' + (s.env === 'esteira' ? 'pt-e' : 'pt-r') + '">' + tt;
+      });
+      var paths = ['esteira', 'rua'].map(function(k){
+        var l = lines[k]; if (l.length < 2) return '';
+        return '<path class="ev-line ev-' + k + '" d="' + l.map(function(o, i){ return (i ? 'L' : 'M') + x(o.t).toFixed(1) + ' ' + y(Math.min(hi, Math.max(lo, o.p))).toFixed(1); }).join(' ') + '"/>';
+      }).join('');
+      return '<svg class="' + (wide ? 'ev-w' : 'ev-nw') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Tendência do pace por semana, na rua e na esteira">' + g + dots + paths + races + '</svg>';
+    }
+    var has = function(k){ return pts.some(function(s){ return s.env === k && !s.race; }); };
+    return '<div class="ev-a ev-c"><h2>Evolução do pace</h2><div class="panel chart">' + svg(340, 210, false) + svg(748, 290, true) + '</div>' +
+      '<div class="legend">' + (has('rua') ? '<span class="lg-r">Rua</span>' : '') + (has('esteira') ? '<span class="lg-e">Esteira</span>' : '') +
+      (pts.some(function(s){ return s.race; }) ? '<span class="lg-p">Prova</span>' : '') + '</div>' +
+      '<p class="ev-note">Linha: média das semanas (a rua inclui as provas). Pontos claros: cada treino. Mais alto é mais rápido.</p></div>';
+  }
+  function evoTop(all){
+    var rs = evoRaces5(all);
+    var p = rs.length ? evoRaces(rs) : '', f = evoBreath(rs), c = evoPace(all);
+    return evoMonth(all) + '<div class="ev-grid' + (p && f ? '' : ' ev-one') + '">' + p + c + f + '</div>';
   }
 
   function painelLine(){ return ''; }
@@ -3321,7 +3457,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   var HELP_BY_VIEW = {
     inicio: ['metas', 'medalhas', 'desafios', 'peso', 'clima', 'retro', 'atualizar'],
     recordes: ['filtro', 'tempos', 'portreino', 'provas'],
-    evolucao: ['filtro', 'pace', 'volume'],
+    evolucao: ['mes', 'provas5', 'pace', 'folego', 'filtro', 'volume'],
     provas: ['provas', 'metas', 'lugares', 'clima'],
     conquistas: ['desafios', 'pausa', 'medalhas', 'primeiras', 'retro', 'avisos'],
     dupla: ['placar', 'linhas', 'nivel', 'desempate', 'fechamento', 'atualiza', 'juntos', 'top5k', 'mudancas']
@@ -3388,10 +3524,26 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         ] },
         { li: ['Toque numa distância pra ver os detalhes.'] }
       ] },
-      pace: { t: 'Evolução do pace', r: 'Cada ponto é um treino de 2 km ou mais, do mais antigo ao mais recente.', g: [{ li: [
-        'Quanto mais alto o ponto, mais rápido.',
-        'Contorno vermelho: o treino mais rápido até aquele dia.',
-        'Na aba Tudo, a cor do ponto diz o tipo: verde é rua, azul é prova e amarelo é esteira.'
+      mes: { t: 'Mês até agora', r: 'Como está o mês, comparado com o mês passado.', g: [{ li: [
+        'Km e treinos comparam com os mesmos dias do mês passado (do dia 1 até hoje).',
+        'O pace médio na rua (provas incluídas) compara com o mês passado inteiro.',
+        'Verde: melhor que o mês passado. Vermelho: pior.'
+      ] }] },
+      provas5: { t: 'Provas de 5 km', r: 'Todas as suas provas de 5 km, da mais antiga à mais recente.', g: [{ li: [
+        'Tempo oficial (chip) quando a prova tem; sem chip, o tempo total.',
+        'Ao lado, a diferença para a prova anterior. A estrela marca o melhor tempo.'
+      ] }] },
+      pace: { t: 'Evolução do pace', r: 'A tendência do seu pace, semana a semana, na rua e na esteira.', g: [{ li: [
+        'A linha é a média das semanas, suavizada com a semana anterior e a seguinte. A da rua inclui as provas.',
+        'Os pontos claros são os treinos de 1 km ou mais, e os azuis são as provas.',
+        'As datas estão em escala real: semana sem treino fica como espaço vazio.',
+        'Quanto mais alto, mais rápido. Esse gráfico não depende do filtro.'
+      ] }] },
+      folego: { t: 'Fôlego nas provas', r: 'Quantos batimentos custou cada km/h de velocidade nas provas de 5 km.', g: [{ li: [
+        'Conta: batimentos médios da prova divididos pela velocidade média.',
+        'Quanto menor, melhor: o mesmo esforço rendendo mais velocidade.',
+        'Só usa provas, porque nelas o esforço é parecido. Calor e subida mexem no número.',
+        'Aparece quando há pelo menos 2 provas de 5 km com batimentos.'
       ] }] },
       volume: { t: 'Volume semanal', r: 'Quilômetros por semana, de domingo a sábado.', g: [{ li: [
         'As cores separam rua, prova e esteira.',
@@ -3568,7 +3720,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (!all.length) {
       var soon = { inicio: 'Aqui vão aparecer o seu último treino, a semana, as medalhas do mês e as metas de cada distância.',
         recordes: 'Aqui vão aparecer os seus melhores tempos em cada distância, na rua e na esteira.',
-        evolucao: 'Aqui vão aparecer o gráfico do seu pace, os km de cada semana e a lista de todos os treinos.',
+        evolucao: 'Aqui vão aparecer o resumo do mês, as suas provas, a tendência do pace, os km de cada semana e a lista de todos os treinos.',
         conquistas: 'Aqui vão aparecer o total de km, a constância, as medalhas de cada mês e as primeiras vezes.' };
       return html + '<div class="msg"><strong>Nenhum treino ainda</strong>' + (soon[view] || '') + ' Os treinos de corrida entram assim que chegam ao Strava.</div>';
     }
@@ -3589,8 +3741,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       return html + summaryPanel(all) + challengesSection(all);
     }
 
+    if (view === 'evolucao') html += evoTop(all);
     var a = analyze(state.sessions, tab);
     var list = a.list;
+    if (view === 'evolucao') html += '<h2>Treinos por tipo</h2>';
     html += envSeg();
     if (!list.length) {
       return html + '<div class="msg"><strong>' + (tab === 'esteira' ? 'Nenhum treino de esteira ainda' : tab === 'prova' ? 'Nenhuma prova ainda' : 'Nenhum treino de rua ainda') + '</strong>' +
@@ -3606,8 +3760,6 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     }
 
     // evolucao
-    var pts = list.filter(function(s){ return s.km >= 2; });
-    if (pts.length >= 2) html += '<h2>Evolução do pace</h2>' + chart(pts);
     html += '<h2>Volume semanal</h2>' + volumeSection(list);
     var hopts = null;
     if (!hopts || !hopts.some(function(o){ return o[0] === histFilter; })) histFilter = 'todos';
