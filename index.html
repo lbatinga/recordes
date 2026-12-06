@@ -1058,7 +1058,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-06e';
+  var APP_VER = '2026-12-06f';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2310,7 +2310,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   var DIST_MARKS = [
     { m:3000, label:'3 km' }, { m:4000, label:'4 km' }, { m:5000, label:'5 km' }, { m:6000, label:'6 km' },
     { m:7000, label:'7 km' }, { m:8000, label:'8 km' }, { m:10000, label:'10 km' }, { m:12000, label:'12 km' },
-    { m:15000, label:'15 km' }, { m:21097.5, label:'Meia maratona' }, { m:42195, label:'Maratona' }
+    { m:15000, label:'15 km' }, { m:21097.5, label:'Meia maratona' }, { m:25000, label:'25 km' }, { m:30000, label:'30 km' },
+    { m:42195, label:'Maratona' }
   ];
   var RACE_MARKS = [
     { km:0, label:'Primeira prova' }, { km:5, label:'Primeira prova de 5 km ou mais' },
@@ -2329,7 +2330,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* ---------- firsts: continuous trot, pace, moments ---------- */
   var TROT_MARKS = [
     { s:300, label:'5 min seguidos' }, { s:600, label:'10 min seguidos' }, { s:720, label:'12 min seguidos' },
-    { s:1200, label:'20 min seguidos' }, { s:1800, label:'30 min seguidos' }, { m:5000, label:'5 km sem caminhar' }
+    { s:1200, label:'20 min seguidos' }, { s:1800, label:'30 min seguidos' }, { s:2400, label:'40 min seguidos' },
+    { m:5000, label:'5 km sem caminhar' }, { s:3600, label:'60 min seguidos' }, { m:10000, label:'10 km sem caminhar' }
   ];
   // Total time for the distance (not pace): "1 km em menos de 10 min".
   var PACE_MARKS = [
@@ -2337,8 +2339,19 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     { k:'1000', t:480, label:'1 km em menos de 8 min' }, { k:'1000', t:420, label:'1 km em menos de 7 min' },
     { k:'5000', t:3300, label:'5 km em menos de 55 min' }, { k:'5000', t:3000, label:'5 km em menos de 50 min' },
     { k:'5000', t:2700, label:'5 km em menos de 45 min' }, { k:'5000', t:2520, label:'5 km em menos de 42 min' },
-    { k:'5000', t:2400, label:'5 km em menos de 40 min' }
+    { k:'5000', t:2400, label:'5 km em menos de 40 min' }, { k:'1000', t:360, label:'1 km em menos de 6 min' },
+    { k:'5000', t:2100, label:'5 km em menos de 35 min' }, { k:'10000', t:4800, label:'10 km em menos de 80 min' },
+    { k:'10000', t:4200, label:'10 km em menos de 70 min' }, { k:'1000', t:300, label:'1 km em menos de 5 min' },
+    { k:'5000', t:1800, label:'5 km em menos de 30 min' }, { k:'10000', t:3600, label:'10 km em menos de 60 min' },
+    { k:'21098', t:10800, label:'Meia em menos de 3 h' }, { k:'21098', t:9000, label:'Meia em menos de 2 h 30 min' }
   ];
+  // Far from home: more than 50 km from Maceió.
+  function farFromHome(s){
+    if (!s.latlng) return false;
+    var la = s.latlng[0] * Math.PI / 180, lb = -9.65 * Math.PI / 180, dl = (s.latlng[1] + 35.73) * Math.PI / 180;
+    var c = Math.sin(la) * Math.sin(lb) + Math.cos(la) * Math.cos(lb) * Math.cos(dl);
+    return Math.acos(Math.min(1, c)) * 6371 > 50;
+  }
   var TROT_MIN_MS = 6 / 3.6; // above 6.0 km/h over 10 s counts as trotting
   var TROT_V = 2; // 2 = group rule of 23/11/2026: up to 15 s without running (10 s window + 5 s grace)
   /* Longest stretch trotting without walking, from GPS streams (street only).
@@ -2487,7 +2500,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     ritmo: '<circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 13.5V9.5M10 2.8h4M18.2 6.6l1.5-1.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     momentos: '<path d="M12 3.2l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.6l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>'
   };
-  function firstsCat(key, title, items, lockShow){
+  function firstsCat(key, title, items, seq, near){
     var done = items.filter(function(x){ return x.hit; });
     var lockedAll = items.filter(function(x){ return !x.hit; });
     var icon = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (BD_ICON[key] || BD_ICON.momentos) + '</svg>';
@@ -2504,21 +2517,22 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         '<span class="bd-w">' + fmtDate(x.hit.d) + (x.where ? '<br>' + esc(x.where) : '') + '</span>' +
         (g.also.length ? '<span class="bd-a">também: ' + g.also.join(', ') + '</span>' : '') + '</div>';
     });
-    lockedAll.slice(0, lockShow).forEach(function(x, i){
+    var shownLocks = lockedAll.filter(function(x, i){ return (seq && i === 0) || x.show || (x.prog != null && x.prog >= (near || 0.6)); });
+    shownLocks.forEach(function(x, i){
       var pr = x.prog != null ? Math.max(0, Math.min(1, x.prog)) : null;
       cards.push('<div class="bd lock' + (i ? ' far' : '') + '"><span class="bd-c">' + icon + '</span>' +
         '<span class="bd-l">' + x.label + '</span>' +
         '<span class="bd-w">' + esc(x.lockTxt || 'a conquistar') + '</span>' +
         (pr != null ? '<span class="bd-bar"><i style="width:' + Math.round(pr * 100) + '%"></i></span>' : '') + '</div>');
     });
-    var hidden = lockedAll.length - Math.min(lockShow, lockedAll.length);
+    var hidden = lockedAll.length - shownLocks.length;
     var lastDone = done.slice().sort(function(a, b){ return a.hit.d - b.hit.d; }).pop();
     var bits = [done.length + ' de ' + items.length];
     if (lastDone) bits.push('última: ' + lastDone.label);
     else if (lockedAll.length) bits.push('próxima: ' + lockedAll[0].label);
     return sec('pv-' + key, title, bits.join(' · '),
       '<div class="bd-grid">' + cards.join('') + '</div>' +
-      (hidden > 0 ? '<p class="fine">+ ' + hidden + (hidden === 1 ? ' marco aparece' : ' marcos aparecem') + ' depois dos anteriores' + '</p>' : ''));
+      (hidden > 0 ? '<p class="fine">+ ' + hidden + (hidden === 1 ? ' marco aparece' : ' marcos aparecem') + ' quando você chegar perto' + '</p>' : ''));
   }
 
   function streakInfo(list){
@@ -2745,6 +2759,13 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       for (var i = 0; i < races.length; i++) { if (coveredM(races[i]) / 1000 >= mk.km) { hit = races[i]; break; } }
       return { label: mk.label, hit: hit, where: hit ? raceShort(hit) : '' };
     });
+    var firstLockRace = raceItems.filter(function(x){ return !x.hit; })[0]; if (firstLockRace) firstLockRace.show = true;
+    [5, 10, 25, 50].forEach(function(n){
+      raceItems.push({ label: n + ' provas', hit: races[n - 1] || null, where: races[n - 1] ? raceShort(races[n - 1]) : '',
+        lockTxt: 'faltam ' + (n - races.length), prog: races.length / n });
+    });
+    var awayRace = races.filter(farFromHome)[0] || null;
+    raceItems.push({ label: 'Primeira prova fora de Maceió', hit: awayRace, where: awayRace ? raceShort(awayRace) : '' });
 
     // continuous trot: street runs only (GPS); treadmill speed is the watch's guess
     var street = asc.filter(function(s){ return s.env === 'rua' && !s.walk; });
@@ -2773,8 +2794,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         if (!hit && t < mk.t) hit = s;
       });
       return { label: mk.label, hit: hit, where: hit ? whereOf(hit) + ', ' + fmtTime(Math.round(bestTimeAt(hit, mk.k))) : '',
-        lockTxt: bestT ? 'faltam ' + fmtTime(Math.ceil(bestT - mk.t + 0.001)) : 'a conquistar', prog: bestT ? mk.t / bestT : null };
+        lockTxt: bestT ? 'faltam ' + fmtTime(Math.ceil(bestT - mk.t + 0.001)) : 'a conquistar', prog: bestT ? mk.t / bestT : null, k: mk.k };
     });
+    var seenK = {};
+    paceItems.forEach(function(x){ if (!x.hit && !seenK[x.k]) { seenK[x.k] = 1; if (x.prog != null) x.show = true; } });
 
     // moments
     var negHit = null;
@@ -2789,27 +2812,53 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       if (mm) street.forEach(function(s){ if (!rainHit && rainedOn(s, mm)) rainHit = s; });
     }
     var momItems = [
-      { label: 'Primeiro split negativo', hit: negHit, where: negHit ? raceShort(negHit) : '', cls: 'o-p' },
-      { label: 'Primeira prova noturna', hit: nightHit, where: nightHit ? raceShort(nightHit) : '' },
-      { label: 'Primeira na chuva', hit: rainHit, where: rainHit ? whereOf(rainHit) : '' },
-      { label: 'Primeira antes das 6h', hit: earlyHit, where: earlyHit ? whereOf(earlyHit) + ', ' + pad(earlyHit.d.getHours()) + 'h' + pad(earlyHit.d.getMinutes()) : '' }
+      { label: 'Primeiro split negativo', hit: negHit, where: negHit ? raceShort(negHit) : '', cls: 'o-p', show: true },
+      { label: 'Primeira prova noturna', hit: nightHit, where: nightHit ? raceShort(nightHit) : '', show: true },
+      { label: 'Primeira na chuva', hit: rainHit, where: rainHit ? whereOf(rainHit) : '', show: true },
+      { label: 'Primeira antes das 6h', show: true, hit: earlyHit, where: earlyHit ? whereOf(earlyHit) + ', ' + pad(earlyHit.d.getHours()) + 'h' + pad(earlyHit.d.getMinutes()) : '' }
     ];
     var msd = monthStats(), diaK = Object.keys(msd.km).sort().filter(function(k){ return tierOf(msd.km[k], kmTiers(msd, k)) === 3; })[0], diaHit = null;
     if (diaK) asc.forEach(function(s){ if (s.d && !s.walk && mkey(s.d) === diaK) diaHit = s; });
     momItems.push({ label: 'Primeiro mês diamante nos km', hit: diaHit, where: diaK ? cap1(MON_FULL[+diaK.slice(5, 7) - 1]) : '', cls: diaHit ? 'o-d' : '' });
+    var runs = asc.filter(function(s){ return s.d && !s.walk; });
+    // 100 km in a month: the run that crossed it
+    var mAcc = {}, m100 = null, bestM = 0, nowK = mkey(new Date());
+    runs.forEach(function(s){ var k = mkey(s.d); mAcc[k] = (mAcc[k] || 0) + s.km; if (!m100 && mAcc[k] >= 100) m100 = s; if (mAcc[k] > bestM) bestM = mAcc[k]; });
+    momItems.push({ label: 'Primeiro mês com 100 km', hit: m100, where: m100 ? whereOf(m100) : '', lockTxt: 'melhor mês: ' + fmtKm(bestM) + ' km', prog: bestM / 100 });
+    // 5 runs in one week (Sunday to Saturday)
+    var wAcc = {}, w5 = null, bestW = 0;
+    runs.forEach(function(s){ var k = isoOf(weekStart(s.d)); wAcc[k] = (wAcc[k] || 0) + 1; if (!w5 && wAcc[k] >= 5) w5 = s; if (wAcc[k] > bestW) bestW = wAcc[k]; });
+    momItems.push({ label: 'Primeira semana com 5 treinos', hit: w5, where: w5 ? whereOf(w5) : '', lockTxt: 'melhor semana: ' + bestW + ' treinos', prog: bestW / 5 });
+    var away = runs.filter(farFromHome)[0] || null;
+    momItems.push({ label: 'Primeira corrida fora de Maceió', hit: away, where: away ? whereOf(away) : '' });
+    var bd = BIRTH ? BIRTH.slice(5, 10) : '', bdHit = bd ? runs.filter(function(s){ return isoOf(s.d).slice(5, 10) === bd; })[0] || null : null;
+    if (bd) {
+      var nowD0 = new Date(), nb = new Date(nowD0.getFullYear(), +bd.slice(0, 2) - 1, +bd.slice(3, 5)); if (nb < new Date(nowD0.getFullYear(), nowD0.getMonth(), nowD0.getDate())) nb.setFullYear(nb.getFullYear() + 1);
+      var dBd = Math.round((nb - new Date(nowD0.getFullYear(), nowD0.getMonth(), nowD0.getDate())) / 864e5);
+      momItems.push({ label: 'Corrida no seu aniversário', hit: bdHit, where: bdHit ? whereOf(bdHit) : '', lockTxt: dBd === 0 ? 'é hoje!' : 'faltam ' + dBd + (dBd === 1 ? ' dia' : ' dias'), show: dBd <= 30 });
+    }
+    var nyHit = runs.filter(function(s){ return s.d.getMonth() === 0 && s.d.getDate() === 1; })[0] || null;
+    momItems.push({ label: 'Corrida no 1º dia do ano', hit: nyHit, where: nyHit ? whereOf(nyHit) : '', lockTxt: 'em 1º de janeiro', show: new Date().getMonth() === 11 });
+    if (runs.length) {
+      var oneY = new Date(runs[0].d); oneY.setFullYear(oneY.getFullYear() + 1);
+      var yHit = runs.filter(function(s){ return s.d >= oneY; })[0] || null, ySpan = (new Date() - runs[0].d) / (oneY - runs[0].d);
+      momItems.push({ label: '1 ano correndo', hit: yHit, where: yHit ? whereOf(yHit) : '', lockTxt: 'em ' + fmtDate(oneY), prog: ySpan });
+    }
+    momItems.push({ label: '100 treinos', hit: runs[99] || null, where: runs[99] ? whereOf(runs[99]) : '', lockTxt: runs.length + ' de 100', prog: runs.length / 100 });
     (group || []).forEach(function(g){
       // runsAll: every run (the 120-day "runs" would let an old first slide forward).
       var gs = g.summary || {};
       var hit = firstTogether(asc, Array.isArray(gs.runsAll) && gs.runsAll.length ? gs.runsAll : gs.runs, g.firstname, g);
-      momItems.push({ label: 'Primeira com ' + esc(g.firstname || 'a dupla'), hit: hit, where: hit ? whereOf(hit) : '' });
+      momItems.push({ label: 'Primeira com ' + esc(g.firstname || 'a dupla'), hit: hit, where: hit ? whereOf(hit) : '', show: true });
     });
 
     html += '<h3 class="h3">Primeiras vezes</h3>' +
-      firstsCat('dist', 'Distância', distItems, 2) +
-      firstsCat('provas', 'Provas', raceItems, 1) +
-      firstsCat('trote', 'Correndo sem parar', trotItems, 2) +
-      firstsCat('ritmo', 'Tempos', paceItems, 2) +
-      firstsCat('momentos', 'Momentos', momItems, 5) +
+      // shown before they are won: the next one, and the others once you are near (share of the way)
+      firstsCat('dist', 'Distância', distItems, true, 0.8) +
+      firstsCat('provas', 'Provas', raceItems, false, 0.6) +
+      firstsCat('trote', 'Correndo sem parar', trotItems, true, 0.8) +
+      firstsCat('ritmo', 'Tempos', paceItems, false, 0.95) +
+      firstsCat('momentos', 'Momentos', momItems, false, 0.6) +
       '<div class="legend legend-inline"><span class="lg-r">Rua</span><span class="lg-e">Esteira</span><span class="lg-p">Prova</span></div>';
     return html;
   }
