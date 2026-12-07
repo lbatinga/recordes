@@ -504,8 +504,9 @@ details.sec[open] .sec-i::before{content:"−"}
 .ev-m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
 .ev-kv{min-width:0}
 .ev-kv b{display:block;font-family:var(--font-num-s);font-weight:800;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}
-.ev-kv span{display:block;font-size:13px;color:var(--muted);line-height:1.3}
-.ev-kv em{display:block;font-style:normal;font-size:13px;font-weight:700;line-height:1.3;margin-top:2px;color:var(--muted)}
+.ev-kv>span{display:block;font-size:13px;color:var(--muted);line-height:1.3}
+.ev-kv>em{display:block;font-style:normal;font-size:13px;font-weight:700;line-height:1.3;margin-top:2px;color:var(--muted)}
+.ev-nb{font-style:normal;white-space:nowrap}
 .ev-up{color:var(--ok)!important}.ev-dn{color:var(--rec)!important}
 .ev-note{margin:10px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
 .ev-tr{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:6px;padding:9px 0;border-bottom:1px dashed var(--line)}
@@ -1112,7 +1113,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-06j';
+  var APP_VER = '2026-12-06k';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2325,8 +2326,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     function kv(big, lbl, extra){ return '<div class="ev-kv"><b>' + big + '</b><span>' + lbl + '</span>' + (extra || '') + '</div>'; }
     var h = kv(fmtKmShort(km) + ' km', 'em ' + cur.length + (cur.length === 1 ? ' treino' : ' treinos'),
         '<em class="' + (km >= kmB ? 'ev-up' : 'ev-dn') + '">' + fmtKmShort(kmB) + ' km até ' + Math.min(day, prevDim) + '/' + (prevStart.getMonth() + 1) + '</em>');
-    h += pc ? kv(fmtOff(pc), 'pace médio na rua, por km (' + fmtSpd(pc) + ')',
-        pp ? '<em class="' + (pc <= pp ? 'ev-up' : 'ev-dn') + '">' + pName + ': ' + fmtOff(pp) + ' (' + fmtSpd(pp) + ')</em>' : '')
+    h += pc ? kv(fmtOff(pc), 'pace médio na rua, por km <i class="ev-nb">(' + fmtSpd(pc) + ')</i>',
+        pp ? '<em class="' + (pc <= pp ? 'ev-up' : 'ev-dn') + '">' + pName + ': ' + fmtOff(pp) + ' <i class="ev-nb">(' + fmtSpd(pp) + ')</i></em>' : '')
       : kv('–', 'pace médio na rua', '<em>nenhum treino na rua ainda</em>');
     h += kv(fmtTime(sum(cur, function(s){ return s.time; })), 'tempo de treino');
     h += kv(races.length + (races.length === 1 ? ' prova' : ' provas'), races.length ? esc(races.map(evoName).join(', ')) : 'nenhuma ainda');
