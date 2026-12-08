@@ -535,6 +535,7 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
     // with a clear code instead of saving it wrong.
     const athId = idOf(ath);
     if (!/^\d{1,15}$/.test(athId)) throw new HttpError(400, 'athlete_id_too_big');
+    const before = await sb.from('athletes').select('athlete_id').eq('athlete_id', Number(athId)).maybeSingle();
     const { error } = await sb.from('athletes').upsert({
       athlete_id: Number(athId), firstname: ath.firstname ?? null, lastname: ath.lastname ?? null,
       profile: ath.profile_medium ?? ath.profile ?? null,
@@ -545,6 +546,16 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
     const session = newToken();
     const ins = await sb.from('sessions').insert({ token_hash: await sha256(session), athlete_id: Number(athId) });
     if (ins.error) throw new HttpError(500, 'db_error', ins.error.message);
+    // Someone connected for the first time (08/12/2026): the owner gets a push, so he can add them
+    // to the group without waiting to be told. Only on the very first connection, never for the owner.
+    if (!before.error && !before.data && !ADMIN_IDS.includes(Number(athId))) {
+      const who = String(ath.firstname ?? '').trim() || 'Uma pessoa nova';
+      const note = Promise.all(ADMIN_IDS.map((adm) => sendPush(adm, { title: 'Nova pessoa no Recordes', body: who + ' conectou o Strava. Fale com o Claude pra colocar no grupo.', tag: 'conta-nova' })))
+        .catch((e) => console.error('conta nova', e));
+      // deno-lint-ignore no-explicit-any
+      const er = (globalThis as any).EdgeRuntime;
+      if (er?.waitUntil) er.waitUntil(note); else await note;
+    }
     return json(req, { session, athlete: { id: Number(athId), firstname: ath.firstname, lastname: ath.lastname, profile: ath.profile_medium ?? null } });
   }
 
