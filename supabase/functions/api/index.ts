@@ -768,6 +768,11 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
     // Upcoming races straight from config/races, so a race added for someone shows up for the
     // group right away, without waiting for that person to open the app and publish a summary.
     const racesQ = await sb.from('docs').select('athlete_id, data').in('athlete_id', want).eq('col', 'config').eq('id', 'races');
+    // Short name each person picked in the app (config/settings.nick, up to 5 letters) for the tight
+    // spots of the board. Only the nick leaves settings: sex and birth date stay private.
+    const setsQ = await sb.from('docs').select('athlete_id, data').in('athlete_id', want).eq('col', 'config').eq('id', 'settings');
+    // deno-lint-ignore no-explicit-any
+    const nickOf = (pid: number) => { const v: any = (setsQ.data ?? []).find((r) => Number(r.athlete_id) === pid)?.data; const n = String(v?.nick ?? '').trim().slice(0, 5); return n || null; };
     const today = todayBR();
     // deno-lint-ignore no-explicit-any
     const upcoming = (v: any) => (Array.isArray(v?.races) ? v.races : [])
@@ -784,7 +789,7 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
       const lv = (lives.data ?? []).find((r) => Number(r.athlete_id) === pid);
       const m = mergeLive(sm?.data ?? null, lv?.data ?? null);
       const rc = (racesQ.data ?? []).find((r) => Number(r.athlete_id) === pid);
-      return { id: pid, firstname: at?.firstname ?? null, lastname: at?.lastname ?? null, summary: m.summary, updated_at: sm?.updated_at ?? null, live_at: m.live_at,
+      return { id: pid, firstname: at?.firstname ?? null, lastname: at?.lastname ?? null, nick: nickOf(pid), summary: m.summary, updated_at: sm?.updated_at ?? null, live_at: m.live_at,
         races: rc ? upcoming(rc.data) : null };
     });
     return json(req, { partner: group[0] ?? null, group });
