@@ -200,6 +200,8 @@ function weekKey(iso: string): string {
   d.setUTCDate(d.getUTCDate() - d.getUTCDay());
   return d.toISOString().slice(0, 10);
 }
+// January 2027 rule: the week (sequence, reminder) also counts walks of 2 km or 20 min.
+function WEEK_WALKS(): boolean { return todayBR() >= '2027-01-01'; }
 // Weeks the athlete paused (sick note, travel) neither count nor break the streak.
 async function readPauses(aid: number): Promise<Record<string, string>> {
   const { data } = await sb.from('docs').select('data').eq('athlete_id', aid).eq('col', 'config').eq('id', 'pauses').maybeSingle();
@@ -227,8 +229,12 @@ async function weekStatus(aid: number): Promise<{ thisWeek: number; streak: numb
   // deno-lint-ignore no-explicit-any
   acts.forEach((a: any) => {
     const t = a.sport_type || a.type;
-    if (!['Run', 'TrailRun', 'VirtualRun'].includes(t) || !(a.distance > 0)) return;
-    if (!(a.distance >= 1000 || a.moving_time >= 600)) return; // warm-ups don't count
+    // From January 2027 a walk of 2 km or 20 min counts in the week too (same rule as Constância).
+    const walk = WEEK_WALKS() && (t === 'Walk' || t === 'Hike') && (a.distance >= 2000 || (a.moving_time ?? 0) >= 1200);
+    if (!walk) {
+      if (!['Run', 'TrailRun', 'VirtualRun'].includes(t) || !(a.distance > 0)) return;
+      if (!(a.distance >= 1000 || a.moving_time >= 600)) return; // warm-ups don't count
+    }
     const k = weekKey(String(a.start_date_local ?? ''));
     counts[k] = (counts[k] ?? 0) + 1;
   });
@@ -387,7 +393,7 @@ async function refreshLive(aid: number): Promise<any> {
   let best = Number(sm.bestStreak) || 0;
   let thisWeek = 0;
   for (let wk = sm.week; wk <= curWeek; wk = addDays(wk, 7)) {
-    const n = (wk === sm.week ? (Number(sm.thisWeek) || 0) : 0) + (weekAdd[wk] ?? 0);
+    const n = (wk === sm.week ? (Number(sm.thisWeek) || 0) : 0) + (weekAdd[wk] ?? 0) + (WEEK_WALKS() ? weekAddW[wk] ?? 0 : 0);
     if (wk === curWeek) { thisWeek = n; if (n >= 2) streak++; }
     else if (n >= 2) streak++;
     else if (!pauses[wk]) streak = 0;
@@ -669,6 +675,8 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
     // deno-lint-ignore no-explicit-any
     const news: any = await systemDoc('news');
     if (!news?.ver || !news?.body) return json(req, { skipped: 'none' });
+    // "from" (Brazil time, YYYY-MM-DDTHH:mm): a notice prepared ahead goes out only from then on.
+    if (typeof news.from === 'string' && brNow().toISOString().slice(0, 16) < news.from) return json(req, { skipped: 'not_yet' });
     const done: Record<string, string> = news.sent && typeof news.sent === 'object' ? { ...news.sent } : {};
     const only: number[] | null = Array.isArray(news.only) ? news.only.map(Number) : null;
     const { data } = await sb.from('docs').select('athlete_id, data').eq('col', 'config').eq('id', 'summary');

@@ -243,6 +243,9 @@ details.hq[open] .sec-i::before{content:"\2212"}
 .adm-box{margin:4px 0 0;padding:10px 12px 10px 30px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
 .adm-ok{padding-left:12px;font-size:14px}
 .adm-p{padding:10px 14px}
+.r27{padding:10px 14px 10px 30px;font-size:15px}
+.r27 li + li{margin-top:8px}
+.r27-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
 .adm-p + .adm-p{margin-top:8px}
 .adm-p b{font-size:16px}
 .adm-p ul{margin:4px 0 0;padding-left:18px;font-size:14px}
@@ -1184,7 +1187,7 @@ details.gm-r[open] .gm-d::after{transform:translateY(1px) rotate(225deg)}
 <dialog id="pause-dlg" class="dlg" aria-labelledby="pause-dlg-title">
   <div class="help-head"><h2 id="pause-dlg-title">Pausar uma semana</h2></div>
   <form id="pause-form" method="dialog" novalidate>
-    <p class="hint">A semana pausada não conta pra sequência, mas também não zera. Se tiver 2 corridas nela, conta normal. Nessa semana não chega notificação.</p>
+    <p class="hint">A semana pausada não conta pra sequência, mas também não zera. Se tiver 2 treinos nela, conta normal. Nessa semana não chega notificação.</p>
     <fieldset class="pz-weeks"><legend>Semana</legend><div id="pause-weeks"></div></fieldset>
     <label>Motivo<input name="reason" type="text" maxlength="80" autocomplete="off" placeholder="Atestado, crise de coluna"></label>
     <p class="err" id="pause-err" hidden></p>
@@ -1205,7 +1208,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-08c';
+  var APP_VER = '2026-12-08d';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2192,13 +2195,16 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
      the month before, the month's medals and, in the first 7 days, the last month's card. */
   function weekMonthPanel(all){
     var asc = all.slice().sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    var st = streakInfo(asc);
+    var st = streakInfo(withWeekWalks(asc));
     var dots = '';
     for (var d = 0; d < WEEK_PLAN; d++) dots += '<span class="wk-dot' + (d < st.thisWeek ? ' on' : '') + (d >= WEEK_TARGET ? ' bonus' : '') + '"></span>';
     var miss = WEEK_TARGET - st.thisWeek, seq = st.current + (st.current === 1 ? ' semana seguida' : ' semanas seguidas');
-    var wkSub = st.pausedNow ? 'Semana pausada: ' + esc(st.pausedNow)
+    // From January 2027 walks fill the dots too; say how many, since the month line below is runs only.
+    var wkNow = weekStart(nowD()).getTime(), nW = weekWalks() ? groupWalks().filter(function(w){ return weekStart(w.d).getTime() === wkNow; }).length : 0;
+    var mix = nW ? (st.thisWeek - nW) + (st.thisWeek - nW === 1 ? ' corrida, ' : ' corridas, ') + nW + (nW === 1 ? ' caminhada. ' : ' caminhadas. ') : '';
+    var wkSub = mix + (st.pausedNow ? 'Semana pausada: ' + esc(st.pausedNow)
       : miss <= 0 ? 'Semana garantida' + (st.current ? '. ' + cap1(seq) : '')
-      : (miss === 1 ? 'Falta 1 treino' : 'Faltam ' + miss + ' treinos') + (st.current ? ' pra manter ' + seq : ' pra começar uma sequência');
+      : (miss === 1 ? 'Falta 1 treino' : 'Faltam ' + miss + ' treinos') + (st.current ? ' pra manter ' + seq : ' pra começar uma sequência'));
     var rows = '<div class="wm-row"><span class="wm-l"><span class="t-lbl">Esta semana: ' + Math.min(st.thisWeek, 99) + (st.thisWeek === 1 ? ' treino' : ' treinos') + '</span>' +
       '<span class="t-sub">' + wkSub + '</span></span><span class="wk-dots">' + dots + '</span></div>';
 
@@ -2210,8 +2216,9 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     function stats(from, to){ var o = { km: 0, n: 0 }; state.sessions.forEach(function(s){ if (s.d && s.d >= from && s.d <= to) { o.km += s.km; o.n++; } }); return o; }
     var a = stats(curStart, now), b = stats(prevStart, prevEnd);
     var mName = MON_FULL[now.getMonth()], pName = MON_FULL[prevStart.getMonth()];
-    rows += '<div class="wm-row"><span class="wm-l"><span class="t-lbl">' + cap1(mName) + ' até agora: ' + a.n + (a.n === 1 ? ' treino' : ' treinos') + '</span>' +
-      '<span class="t-sub">' + cap1(pName) + ', de 1 a ' + Math.min(day, prevDim) + ': ' + fmtKmShort(b.km) + ' km em ' + b.n + (b.n === 1 ? ' treino' : ' treinos') + '</span></span>' +
+    var tw = weekWalks() ? [' corrida', ' corridas'] : [' treino', ' treinos'];
+    rows += '<div class="wm-row"><span class="wm-l"><span class="t-lbl">' + cap1(mName) + ' até agora: ' + a.n + (a.n === 1 ? tw[0] : tw[1]) + '</span>' +
+      '<span class="t-sub">' + cap1(pName) + ', de 1 a ' + Math.min(day, prevDim) + ': ' + fmtKmShort(b.km) + ' km em ' + b.n + (b.n === 1 ? tw[0] : tw[1]) + '</span></span>' +
       '<span class="wm-v">' + fmtKmShort(a.km) + '<small>km</small></span></div>';
 
     var ms = monthStats(), nk = mkey(now), kmNow = ms.km[nk] || 0, dNow = ms.days[nk] || 0;
@@ -2972,7 +2979,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var asc = list.slice().sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
 
     // 1. weekly consistency
-    var st = streakInfo(asc);
+    var st = streakInfo(withWeekWalks(asc));
     lastStreak = st;
     var dots = '';
     for (var d = 0; d < WEEK_PLAN; d++) dots += '<span class="wk-dot' + (d < st.thisWeek ? ' on' : '') + (d >= WEEK_TARGET ? ' bonus' : '') + '"></span>';
@@ -3661,14 +3668,15 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         'Com muitas semanas, arraste o gráfico pro lado pra ver as mais antigas.'
       ] }] },
       desafios: { t: 'Semana e constância', r: 'Contam esteira e rua' + (walk ? ', além das caminhadas antigas' : '') + '.', g: [{ li: [
-        '<strong>As três bolinhas:</strong> cada corrida da semana enche uma. Com 2, a semana conta. A terceira, tracejada, é a meta do plano de treino, de 3 corridas por semana.',
-        '<strong>Constância (sequência):</strong> semanas seguidas com pelo menos 2 corridas.',
-        'Cada corrida precisa ter no mínimo 1 km ou 10 minutos. Caminhada e aquecimento curto não contam.',
+        '<strong>As três bolinhas:</strong> cada ' + (weekWalks() ? 'treino' : 'corrida') + ' da semana enche uma. Com 2, a semana conta. A terceira, tracejada, é a meta do plano de treino, de 3 por semana.',
+        '<strong>Constância (sequência):</strong> semanas seguidas com pelo menos 2 ' + (weekWalks() ? 'treinos.' : 'corridas.'),
+        weekWalks() ? 'Conta corrida de no mínimo 1 km ou 10 minutos e, desde janeiro de 2027, caminhada de 2 km ou 20 minutos. Aquecimento curto não conta.'
+          : 'Cada corrida precisa ter no mínimo 1 km ou 10 minutos. Caminhada e aquecimento curto não contam.',
         'Em prova, vale a distância oficial.'
       ] }] },
       pausa: { t: 'Semana pausada', r: 'Pra uma semana de atestado ou viagem não quebrar a sequência.', g: [{ li: [
         '<strong>Onde:</strong> Conquistas, card Constância, em Pausar uma semana. Escolha a semana e escreva o motivo.',
-        'A semana pausada não conta pra sequência, mas também não zera. Se tiver 2 corridas, conta normal.',
+        'A semana pausada não conta pra sequência, mas também não zera. Se tiver 2 treinos, conta normal.',
         'Dá pra pausar a semana atual e as 8 anteriores.',
         'Na semana pausada não chega notificação.',
         'Vale do mesmo jeito no Grupo.'
@@ -3789,7 +3797,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         'Prova sem tempo oficial lançado não entra. O nome da prova vem com o ano, pra não confundir quando ela se repetir.'
       ] }] },
       mudancas: { t: 'Mudanças nas regras', r: 'Meses que já fecharam continuam como estavam.', g: [{ li: [
-        '<strong>A partir de janeiro de 2027:</strong> Constância e Medalhas passam a valer 3; Melhora recente 3, Nível 2 e Correndo sem parar 2. Caminhada de 2 km ou 20 minutos conta em Constância, no km das Medalhas do placar e em Dias com recorde. Dezembro de 2026 fecha com as regras antigas.',
+        '<strong>A partir de janeiro de 2027:</strong> Constância e Medalhas passam a valer 3; Melhora recente 3, Nível 2 e Correndo sem parar 2. Caminhada de 2 km ou 20 minutos conta em Constância, no km das Medalhas do placar e em Dias com recorde, e também nas bolinhas da semana, na sequência e no lembrete de quinta a sábado. Dezembro de 2026 fecha com as regras antigas.',
         '<strong>Dias com recorde, desde novembro de 2026:</strong> rua e esteira passaram a ter recordes separados. Até outubro, valia só o melhor de todos, com rua e esteira juntas.',
         '<strong>Desde 9 de novembro de 2026:</strong> mês fechado fica congelado. A meta é refeita desde o primeiro tempo, igual na tela e no placar, e o treino de 5 km ou mais vale pela data dele. Prova sem tempo oficial usa o tempo total. Prova sem GPS só conta como rua com tempo oficial. Empate total no mês não dá o mês a ninguém.'
       ] }] }
@@ -5201,10 +5209,51 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       a: '<button type="button" class="btn" data-push-later="1">Agora não</button><button type="button" class="btn primary" data-push="on">Ativar notificações</button>' };
   }
   var pushDlgShown = false;
+  /* January 2027: whoever is in a group sees the new rules once (settings.rules27), the first time
+     the app opens from the 1st on. The server also sends one push that day (system/news "from"). */
+  var rules27Shown = false;
+  function rules27Due(){ return !rules27Shown && weekWalks() && !NEW_ACCOUNT && !!db && partnerLoaded && group.length > 0 && SETTINGS.rules27 !== 1; }
+  function maybeRules27(){
+    if (!rules27Due() || !$('#welcome').hidden || document.querySelector('dialog[open]')) return;
+    showRules27();
+  }
+  function showRules27(){
+    rules27Shown = true;
+    helpFrom = $('#menu-btn');
+    $('#help-title').textContent = 'Regras novas no Grupo';
+    $('#help-body').innerHTML = rules27Html();
+    $('#help-body').scrollTop = 0;
+    var dlg = $('#help');
+    try { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); } catch (e) {}
+    SETTINGS = Object.assign({}, SETTINGS, { rules27: 1 });
+    putDoc('config', 'settings', SETTINGS); flushDocs();
+  }
+  function rules27Html(){
+    return '<p class="hq-intro">Valem desde 1º de janeiro de 2027. Dezembro de 2026 fechou com as regras antigas, e os meses fechados não mudam.</p>' +
+      '<ul class="adm-box hq-li r27">' +
+      '<li><strong>Caminhada conta.</strong> Caminhada de 2 km ou 20 minutos entra na Constância, no km das Medalhas e em Dias com recorde.</li>' +
+      '<li><strong>A semana também.</strong> As bolinhas da semana, a sequência e o lembrete de quinta a sábado passam a contar caminhada.</li>' +
+      '<li><strong>Pesos novos:</strong> Constância 3, Medalhas 3, Melhora recente 3, Nível 2, Correndo sem parar 2, Metas batidas 2 e Dias com recorde 1.</li>' +
+      '</ul>' +
+      '<p class="hq-intro">A ideia: quem treina toda semana pesa mais, e quem caminha também pontua.</p>' +
+      '<div class="r27-acts"><button type="button" class="btn" data-r27="rules">Ver as regras completas</button><button type="button" class="btn primary" data-r27="ok">Entendi</button></div>';
+  }
+  $('#help-body').addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('[data-r27]');
+    if (!b) return;
+    if (b.getAttribute('data-r27') === 'rules') {
+      $('#help-title').textContent = 'Como funciona: Grupo';
+      $('#help-body').innerHTML = comoFunciona(['linhas', 'mudancas']);
+      $('#help-body').scrollTop = 0;
+      return;
+    }
+    $('#help-close').click();
+  });
   function maybePushDlg(){
     var d = $('#push-dlg');
     if (!d || d.open || pushDlgShown || document.querySelector('dialog[open]')) return;
     maybeProfile();
+    maybeRules27();
     // New accounts are asked on the last welcome screen instead; never twice in the same open.
     if (NEW_ACCOUNT || !$('#welcome').hidden || document.querySelector('dialog[open]')) return;
     var c = pushInvite();
@@ -5283,7 +5332,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     pauseField('reason').value = '';
     var err = $('#pause-err');
     err.hidden = !!opts.length;
-    err.textContent = opts.length ? '' : 'Nas últimas semanas, as que ficaram com menos de 2 corridas já estão pausadas.';
+    err.textContent = opts.length ? '' : 'Nas últimas semanas, as que ficaram com menos de 2 treinos já estão pausadas.';
     $('#pause-save').disabled = !opts.length;
     var dlg = $('#pause-dlg');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
@@ -5669,6 +5718,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   }
   // Walking records by average pace over the walk (walks have no split times): a day counts when a
   // walk beats an earlier one at 1, 2, 3, 4, 5, 6, 8 or 10 km. The first walk at a distance doesn't count.
+  // From January 2027 the week (dots, sequence, weekly reminder) counts walks of 2 km or 20 min too,
+  // the same rule as Constância on the board.
+  function weekWalks(){ return mkey(nowD()) >= RULES_2027; }
+  function withWeekWalks(list){ return weekWalks() ? list.concat(groupWalks()) : list; }
   function walkRecDays(walks, from){
     var best = {}, days = {};
     walks.slice().sort(function(p, q){ return p.d - q.d; }).forEach(function(w){
@@ -5806,7 +5859,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       best5: best5 ? Math.round(best5.t) : null, first5: first5 ? Math.round(first5.t) : null, evo: evo,
       rec: rec, recNow: cur90 ? Math.round(cur90.t) : null, recPrev: prev90 ? Math.round(prev90.t) : null,
       recNowD: cur90 ? isoOf(cur90.s.d) : null, recPrevD: prev90 ? isoOf(prev90.s.d) : null,
-      streak: st.current, bestStreak: st.best.len, thisWeek: st.thisWeek, act12: act12, wkc: wkc, trot90: trot90, trot90m: trot90m,
+      streak: (weekWalks() ? stW : st).current, bestStreak: (weekWalks() ? stW : st).best.len, thisWeek: (weekWalks() ? stW : st).thisWeek, act12: act12, wkc: wkc, trot90: trot90, trot90m: trot90m,
       kmMonth: Math.round(kmNow * 1000) / 1000, daysMonth: dNow, kmTier: kt, daysTier: dt,
       medals: (kt + 1) + (dt + 1), beats: beats,
       // v12: the same with walks, for the board from January 2027
@@ -5899,6 +5952,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       partner = group.length ? group[0] : null;
       partnerLoaded = true;
       syncDuoNav();
+      maybeRules27();
       if (view === 'dupla') render();
       publishSummary(); // the run tags carry the group's names, known only now
       ensureDescs();
