@@ -809,6 +809,15 @@ span.yr-c{cursor:default}
 .mx tr.mx-d td{text-align:left;font-size:12.5px;color:var(--muted);border-top:0;padding:0 12px 10px;line-height:1.5}
 .mx tr.mx-d b{color:var(--ink);font-weight:600}
 .mx tr.mx-info td{border-top:1.5px dashed var(--line)}
+.mx-c th,.mx-c td{text-align:center;padding:6px 2px}
+.mx-c th:first-child,.mx-c td:first-child{text-align:center;padding-left:2px;width:auto}
+.mx-c thead th{font-size:12.5px}
+.mx-c tr.mx-l td{text-align:left;padding:9px 12px 0;font-size:13px;font-weight:700;color:var(--ink)}
+.mx-c tr.mx-l td small{display:inline;margin-left:6px;font-weight:500;color:var(--muted);font-size:11px}
+.mx-c tr.mx-r td,.mx-c tr.mx-info:not(.mx-l) td,.mx-c tfoot tr:not(.mx-l) td{border-top:0;padding-top:2px}
+.mx-c .v{font-size:13.5px}
+.mx-c tfoot tr.mx-l td{font-family:var(--font-ui);font-size:13px;background:var(--surface-2)}
+.mx-c tfoot tr:not(.mx-l) td{font-size:18px}
 .mx tr.mx-info .v{font-weight:600;color:var(--muted)}
 .mx tfoot td{font-family:var(--font-num-s);font-weight:800;font-size:18px;background:var(--surface-2)}
 .mx tfoot td:first-child{font-family:var(--font-ui);font-size:13px}
@@ -5915,6 +5924,9 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     // ---- line by line: one row per line, one column per person (you first, then by place)
     var cols = [people[0]].concat(rank.map(function(r){ return r.p; }).filter(function(p){ return !p.mine; }));
     var anyNa = false;
+    // 4 or more people: each line's name goes on its own row above the numbers, so the numbers get the whole width.
+    var compact = cols.length >= 4;
+    var shortNm = function(p){ return compact && SHORT_NAMES[p.name] ? SHORT_NAMES[p.name] : p.name; };
     var rows = lines.map(function(L, li){
       var vals = cols.map(function(p){ return { p: p, x: lineRank(L, p.s, ref), ok: !!(p.s && p.s.v >= L.v) }; });
       var cells = vals.map(function(a){
@@ -5924,17 +5936,18 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         return '<td' + (top ? ' class="win"' : '') + '><span class="v">' + (waitTxt(L, a.p.s, ref) ? '--' : L.f(lineVal(L, a.p.s, ref))) + '</span>' + (waitTxt(L, a.p.s, ref) ? '<span class="t-sub">' + waitTxt(L, a.p.s, ref) + '</span>' : '') + (beat ? '<span class="p">+' + (beat * L.w) + '</span>' : '') + '</td>';
       }).join('');
       var det = vals.map(function(a){ var t = a.ok ? L.sub(a.p.s, ref) : 'ainda não abriu o app desde a última atualização'; return t ? '<b>' + esc(a.p.name) + ':</b> ' + esc(t) : ''; }).filter(Boolean).join('<br>');
-      return '<tr class="mx-r" data-mx="' + li + '"><td>' + esc(L.short || L.k) + '<small>' + esc(L.sm ? L.sm + ' · ' : '') + L.w + (L.w === 1 ? ' pt' : ' pts') + '</small></td>' + cells + '</tr>' +
-        (det ? '<tr class="mx-d" data-mxd="' + li + '" hidden><td colspan="' + (cols.length + 1) + '">' + det + '</td></tr>' : '');
+      var lab = esc(L.short || L.k) + '<small>' + esc(L.sm ? L.sm + ' · ' : '') + L.w + (L.w === 1 ? ' pt' : ' pts') + '</small>';
+      return (compact ? '<tr class="mx-l" data-mx="' + li + '"><td colspan="' + cols.length + '">' + lab + '</td></tr><tr class="mx-r" data-mx="' + li + '">' : '<tr class="mx-r" data-mx="' + li + '"><td>' + lab + '</td>') + cells + '</tr>' +
+        (det ? '<tr class="mx-d" data-mxd="' + li + '" hidden><td colspan="' + (cols.length + (compact ? 0 : 1)) + '">' + det + '</td></tr>' : '');
     }).join('');
     // Decided on 04/11/2026: km in the month is shown for everyone to see, but gives no points.
-    rows += '<tr class="mx-info"><td>Km no mês<small>não pontua</small></td>' + cols.map(function(p){
+    rows += (compact ? '<tr class="mx-l mx-info"><td colspan="' + cols.length + '">Km no mês<small>não pontua</small></td></tr><tr class="mx-info">' : '<tr class="mx-info"><td>Km no mês<small>não pontua</small></td>') + cols.map(function(p){
       var s0 = p.s || {};
       return '<td><span class="v">' + (s0.month === ref && s0.kmMonth != null ? fmtKmShort(Number(s0.kmMonth)) : '--') + '</span></td>';
     }).join('') + '</tr>';
-    var matrix = '<article class="bib mxb"><div class="band band-ink"><span>Linha a linha</span><span class="bd">' + MON_FULL[new Date().getMonth()] + ', até agora</span></div><div class="bib-body"><table class="mx"><thead><tr><th>Linha</th>' + cols.map(function(p){
-        return '<th style="--pc:' + pcol[p.id] + '"><span></span>' + esc(p.name) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody>' +
-      '<tfoot><tr><td>Total</td>' + cols.map(function(p){ return '<td>' + pts[p.id] + '</td>'; }).join('') + '</tr></tfoot></table>' +
+    var matrix = '<article class="bib mxb"><div class="band band-ink"><span>Linha a linha</span><span class="bd">' + MON_FULL[new Date().getMonth()] + ', até agora</span></div><div class="bib-body"><table class="mx' + (compact ? ' mx-c' : '') + '"><thead><tr>' + (compact ? '' : '<th>Linha</th>') + cols.map(function(p){
+        return '<th style="--pc:' + pcol[p.id] + '"><span></span>' + esc(shortNm(p)) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody>' +
+      '<tfoot>' + (compact ? '<tr class="mx-l"><td colspan="' + cols.length + '">Total</td></tr><tr>' : '<tr><td>Total</td>') + cols.map(function(p){ return '<td>' + pts[p.id] + '</td>'; }).join('') + '</tr></tfoot></table>' +
       (anyNa ? '<p class="fine">— ainda não abriu o app desde a última atualização. Toque numa linha pra ver os detalhes.</p>' : '<p class="fine">Toque numa linha pra ver os detalhes.</p>') +
       '</div><div class="bib-foot"></div></article>';
 
@@ -6006,6 +6019,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     return ids.filter(function(id){ return x[id] === t; });
   }
   // One colour per person, the same in everyone's app (by athlete id).
+  var SHORT_NAMES = { Lidiane: 'Lidi', Jheffeson: 'Jheff' }; // where space is short (set by the owner)
   var PERSON_COLORS = ['#F08A24', '#A66CFF', '#1F9E6E', '#9A6B45', '#B5179E', '#E0569B'];
   function personColors(people){
     var ids = people.map(function(p){ return Number(p.id); }).sort(function(a, b){ return a - b; }), out = {};
