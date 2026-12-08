@@ -3708,7 +3708,17 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         'Quem não tem valor numa linha conta como último nela.',
         'Com 3 pessoas ou mais, a aba se chama Grupo.'
       ] }] },
-      linhas: { t: 'Linhas e pontos', r: '7 linhas que valem de 4 a 1 ponto, mais o km do mês, que não pontua.', g: [{ li: [
+      linhas: mkey(nowD()) >= RULES_2027 ? { t: 'Linhas e pontos', r: '7 linhas que valem de 3 a 1 ponto, mais o km do mês, que não pontua.', g: [{ li: [
+        '<strong>Melhora recente nos 5 km (3 pontos):</strong> nos últimos 120 dias, o primeiro 5 km comparado com o melhor, na rua (treino ou prova). Com um 5 km só, fica 0%. Esteira não entra.',
+        '<strong>Nível por idade e sexo (2):</strong> a melhor nota dos últimos 90 dias, na rua (treino ou prova), em 5 km ou mais.',
+        '<strong>Correndo sem parar (2):</strong> o maior trecho trotando ou correndo sem caminhar nos últimos 90 dias, na rua.',
+        '<strong>Metas batidas (2):</strong> quantas vezes alguma meta de 1 a 6 km ou de 10 km foi batida no mês.',
+        '<strong>Constância (3):</strong> quantas das últimas 12 semanas tiveram 2 treinos ou mais. Vale corrida e caminhada de 2 km ou 20 minutos. Semana pausada fica de fora.',
+        '<strong>Medalhas (3):</strong> a soma das medalhas do mês (bronze 1, prata 2, ouro 3, diamante 4). No placar, o km do mês soma corrida e caminhada de 2 km ou 20 minutos; em Conquistas a medalha de km continua só de corrida.',
+        '<strong>Dias com recorde (1):</strong> em quantos dias do mês a pessoa bateu um recorde que já existia. Rua (com as provas), esteira e caminhada têm recordes separados. Na caminhada vale o pace médio da caminhada em 1, 2, 3, 4, 5, 6, 8 e 10 km.',
+        '<strong>Km no mês:</strong> aparece na tabela só pra comparar. Não vale ponto.',
+        'Até dezembro de 2026 os pesos eram 4, 3, 3, 2, 1, 1 e 1, e a caminhada não entrava. Os meses fechados ficam como estavam.'
+      ] }] } : { t: 'Linhas e pontos', r: '7 linhas que valem de 4 a 1 ponto, mais o km do mês, que não pontua.', g: [{ li: [
         '<strong>Melhora recente nos 5 km (4 pontos):</strong> nos últimos 120 dias, o primeiro 5 km comparado com o melhor, na rua (treino ou prova). Com um 5 km só, fica 0%. Esteira não entra: quem só fez 5 km na esteira fica sem valor nessa linha.',
         '<strong>Nível por idade e sexo (3):</strong> a melhor nota dos últimos 90 dias, na rua (treino ou prova), em 5 km ou mais.',
         '<strong>Correndo sem parar (3):</strong> o maior trecho trotando ou correndo sem caminhar nos últimos 90 dias, na rua.',
@@ -3717,6 +3727,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         '<strong>Medalhas (1):</strong> a soma das medalhas do mês: bronze 1, prata 2, ouro 3, diamante 4.',
         '<strong>Dias com recorde (1):</strong> em quantos dias do mês a pessoa bateu um recorde que já existia, em qualquer distância. Rua (com as provas) e esteira têm recordes separados.',
         '<strong>Km no mês:</strong> aparece na tabela só pra comparar. Não vale ponto.'
+      ] }, { h: 'A partir de janeiro de 2027', li: [
+        'Pesos novos: Melhora recente 3, Nível 2, Correndo sem parar 2, Metas batidas 2, Constância 3, Medalhas 3 e Dias com recorde 1. Quem treina no mês pesa mais que resultado antigo.',
+        'Caminhada de 2 km ou 20 minutos passa a contar em Constância, no km das Medalhas do placar e em Dias com recorde (caminhada contra caminhada). As linhas de corrida continuam só de corrida.',
+        'Dezembro de 2026 fecha com as regras de hoje.'
       ] }] },
       nivel: { t: 'Nível por idade e sexo', r: 'Uma nota em % que compara seu tempo com o da sua idade e sexo. 100% é nível de recorde mundial.', g: [{ li: [
         'A referência é a tabela oficial de corrida de rua da USATF (edição 2025). Ela é conferida todo janeiro e vale o ano inteiro.',
@@ -3757,6 +3771,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         'Prova sem tempo oficial lançado não entra. O nome da prova vem com o ano, pra não confundir quando ela se repetir.'
       ] }] },
       mudancas: { t: 'Mudanças nas regras', r: 'Meses que já fecharam continuam como estavam.', g: [{ li: [
+        '<strong>A partir de janeiro de 2027:</strong> Constância e Medalhas passam a valer 3; Melhora recente 3, Nível 2 e Correndo sem parar 2. Caminhada de 2 km ou 20 minutos conta em Constância, no km das Medalhas do placar e em Dias com recorde. Dezembro de 2026 fecha com as regras antigas.',
         '<strong>Dias com recorde, desde novembro de 2026:</strong> rua e esteira passaram a ter recordes separados. Até outubro, valia só o melhor de todos, com rua e esteira juntas.',
         '<strong>Desde 9 de novembro de 2026:</strong> mês fechado fica congelado. A meta é refeita desde o primeiro tempo, igual na tela e no placar, e o treino de 5 km ou mais vale pela data dele. Prova sem tempo oficial usa o tempo total. Prova sem GPS só conta como rua com tempo oficial. Empate total no mês não dá o mês a ninguém.'
       ] }] }
@@ -5490,7 +5505,22 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (L.id === 'recDays') return { id: 'recDays', k: 'Dias com recorde no mês', w: 1, v: 11, get: function(s, ref){ return s.month === ref ? s.recDaysE : 0; }, f: numF, sub: function(){ return ''; } };
     return L;
   });
-  function linesFor(ref){ return ref && ref >= REC_SPLIT_FROM ? SCORE_LINES_N : ref && ref >= LINES_FROM ? SCORE_LINES_M : SCORE_LINES; }
+  /* From January 2027 (decided on 08/12/2026): Constância and Medalhas weigh 3, the three lines that look
+     back 90 to 120 days weigh less (Melhora 3, Nível 2, Correndo sem parar 2), and walks of 2 km or
+     20 min count in Constância, in the km of Medalhas and in Dias com recorde. December 2026 and
+     before keep the rules above. */
+  var J_W = { rec: 3, ag: 2, trot: 2, beats: 2, act: 3, medals: 3, recDays: 1 };
+  var SCORE_LINES_J = SCORE_LINES_N.map(function(L){
+    var x = Object.assign({}, L, { w: J_W[L.id] });
+    if (L.id === 'act') Object.assign(x, { v: 12, get: function(s){ return s.act12W; },
+      sub: function(){ return 'semanas com 2 treinos ou mais (corrida, ou caminhada de 2 km ou 20 min)'; } });
+    if (L.id === 'medals') Object.assign(x, { v: 12,
+      get: function(s, ref){ return s.month === ref ? s.medalsW : (s.nm && s.nm.month === ref && s.nm.medalsW != null ? s.nm.medalsW : 0); },
+      sub: function(s, ref){ return s.month === ref ? fmtKm(s.kmMonthW || 0) + ' km com caminhada, ' + (s.daysMonth || 0) + ' dias' : 'mês sem dados'; } });
+    if (L.id === 'recDays') Object.assign(x, { v: 12, get: function(s, ref){ return s.month === ref ? s.recDaysW : 0; } });
+    return x;
+  });
+  function linesFor(ref){ return ref && ref >= RULES_2027 ? SCORE_LINES_J : ref && ref >= REC_SPLIT_FROM ? SCORE_LINES_N : ref && ref >= LINES_FROM ? SCORE_LINES_M : SCORE_LINES; }
   // Short names for the line-by-line table.
   (function(){
     var sh = { rec: ['Melhora recente', '5 km, 120 dias'], ag: ['Nível idade e sexo', 'rua, 90 dias'], trot: ['Correndo sem parar', 'rua, 90 dias'],
@@ -5498,6 +5528,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     SCORE_LINES.concat(SCORE_LINES_M, SCORE_LINES_N).forEach(function(L){
       var x = sh[L.id] || (L.id === 'beats' ? ['Metas batidas', L.v >= 9 ? 'no mês' : '90 dias'] : L.id === 'recDays' ? ['Dias com recorde', L.v >= 9 ? 'no mês' : '90 dias'] : null);
       if (x) { L.short = x[0]; L.sm = x[1]; }
+    });
+    SCORE_LINES_J.forEach(function(L){
+      var x = sh[L.id] || (L.id === 'beats' ? ['Metas batidas', 'no mês'] : L.id === 'recDays' ? ['Dias com recorde', 'no mês'] : null);
+      if (x) { L.short = x[0]; L.sm = x[1] + (L.id === 'act' || L.id === 'medals' || L.id === 'recDays' ? ', com caminhada' : ''); }
     });
   })();
   function ptsWord(n){ return n + (n === 1 ? ' ponto' : ' pontos'); }
@@ -5549,6 +5583,48 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   function duoPoints(m, h){
     var pts = scoreBoard([{ id: 'a', s: m }, { id: 'b', s: h }], m.month);
     return { a: pts.a, b: pts.b };
+  }
+  /* ---------- Placar a partir de janeiro de 2027 (decidido em 08/12/2026) ----------
+     A walk of 2 km or 20 minutes counts as a training in Constância, its km enter the km of Medalhas
+     and it has its own records in Dias com recorde (walking against walking). Same rule for everyone.
+     Conquistas keeps the km medal for runs and the walking medal apart. */
+  var RULES_2027 = '2027-01', WALK_Q_M = 2000, WALK_Q_S = 1200, WALK_REC_KM = [1, 2, 3, 4, 5, 6, 8, 10];
+  function groupWalks(){
+    var inS = {}, out = [];
+    (state.sessions || []).forEach(function(x){ inS[x.id] = 1; });
+    (lastActs || []).forEach(function(a){
+      if (!a || (a.sport_type !== 'Walk' && a.sport_type !== 'Hike') || inS[String(a.id)]) return;
+      var t = a.start_local || '';
+      if (!t || (RANGE_START && t < RANGE_START)) return;
+      var sm = a.summary || {}, m = Number(sm.distance) || 0, sec = Number(sm.moving_time) || Number(sm.elapsed_time) || 0;
+      if (m <= 0 || sec <= 0 || !(m >= WALK_Q_M || sec >= WALK_Q_S)) return;
+      out.push({ id: String(a.id), t: t.slice(0, 16), d: parseLocal(t), km: m / 1000, time: sec, walk: true });
+    });
+    return out.filter(function(w){ return w.d; });
+  }
+  // Walking records by average pace over the walk (walks have no split times): a day counts when a
+  // walk beats an earlier one at 1, 2, 3, 4, 5, 6, 8 or 10 km. The first walk at a distance doesn't count.
+  function walkRecDays(walks, from){
+    var best = {}, days = {};
+    walks.slice().sort(function(p, q){ return p.d - q.d; }).forEach(function(w){
+      var pace = w.time / w.km;
+      WALK_REC_KM.forEach(function(k){
+        if (w.km + 1e-9 < k) return;
+        var t = pace * k;
+        if (best[k] != null && t < best[k] - 0.5 && isoOf(w.d) >= from) days[isoOf(w.d)] = 1;
+        if (best[k] == null || t < best[k]) best[k] = t;
+      });
+    });
+    return days;
+  }
+  function act12Of(weeks){
+    var wks = weeks.slice(), n = 0, used = 0;
+    if (wks.length && wks[wks.length - 1].n < WEEK_TARGET) wks.pop();
+    for (var wi = wks.length - 1; wi >= 0 && used < 12; wi--) {
+      if (wks[wi].n < WEEK_TARGET && wks[wi].pause) continue;
+      used++; if (wks[wi].n >= WEEK_TARGET) n++;
+    }
+    return n;
   }
   function buildSummaryCore(){
     var all = analyze(state.sessions, 'tudo').list;
@@ -5628,6 +5704,14 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var kmNow = ms.km[now] || 0, dNow = ms.days[now] || 0;
     var kT = kmTiers(ms, now), dT = daysTiers(ms, now);
     var kt = tierOf(kmNow, kT), dt = tierOf(dNow, dT);
+    // 2027 rule (W = with walks): Constância, km of Medalhas and Dias com recorde.
+    var gw = groupWalks();
+    var stW = streakInfo(all.concat(gw)), act12W = act12Of(stW.weeks), wkcW = {};
+    stW.weeks.slice(-16).forEach(function(w){ wkcW[isoOf(w.start)] = w.n; });
+    var msW = { km: Object.assign({}, ms.km), days: ms.days };
+    gw.forEach(function(w){ var k = mkey(w.d); msW.km[k] = (msW.km[k] || 0) + w.km; });
+    var kTW = kmTiers(msW, now), kmNowW = msW.km[now] || 0, ktW = tierOf(kmNowW, kTW);
+    var recDayW = Object.assign({}, recDayE, walkRecDays(gw, mStart));
     var beats = 0, beatsM = 0, beatsMD = {}, since90 = isoMinus(89), byId = {};
     state.sessions.forEach(function(x){ byId[x.id] = x; });
     GOAL_KEYS.forEach(function(k){
@@ -5641,7 +5725,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       });
     });
     return {
-      v: 11, app: APP_VER, at: Date.now(), month: now, recDays: Object.keys(recDayMap).length, recDaysM: Object.keys(recDayM).length, recDaysE: Object.keys(recDayE).length, beatsM: beatsM,
+      v: 12, app: APP_VER, at: Date.now(), month: now, recDays: Object.keys(recDayMap).length, recDaysM: Object.keys(recDayM).length, recDaysE: Object.keys(recDayE).length, beatsM: beatsM,
       // dates behind the line-by-line details (17/11/2026)
       beatsMD: Object.keys(beatsMD).sort(), trot90D: trot90D,
       // v7: what the server needs to keep streak, medals and runs current between app opens
@@ -5659,7 +5743,13 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       recNowD: cur90 ? isoOf(cur90.s.d) : null, recPrevD: prev90 ? isoOf(prev90.s.d) : null,
       streak: st.current, bestStreak: st.best.len, thisWeek: st.thisWeek, act12: act12, wkc: wkc, trot90: trot90, trot90m: trot90m,
       kmMonth: Math.round(kmNow * 1000) / 1000, daysMonth: dNow, kmTier: kt, daysTier: dt,
-      medals: (kt + 1) + (dt + 1), beats: beats
+      medals: (kt + 1) + (dt + 1), beats: beats,
+      // v12: the same with walks, for the board from January 2027
+      act12W: act12W, wkcW: wkcW, kmMonthW: Math.round(kmNowW * 1000) / 1000, kmTW: kTW, kmTierW: ktW,
+      medalsW: (ktW + 1) + (dt + 1), recDaysW: Object.keys(recDayW).length,
+      // walks already counted above, so the server doesn't add them twice between app opens
+      walksW: gw.filter(function(w){ return isoOf(w.d) >= isoMinus(40); }).map(function(w){ return w.t; }),
+      monW: (function(){ var o = {}; for (var i = 1; i <= 3; i++) { var pk = prevKey(now, i); o[pk] = [Math.round((msW.km[pk] || 0) * 1000) / 1000, ms.days[pk] || 0]; } return o; })()
     };
   }
   function duoNextRaces(){

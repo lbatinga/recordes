@@ -347,6 +347,12 @@ async function refreshLive(aid: number): Promise<any> {
   (Array.isArray(sm.actDays) ? sm.actDays : []).forEach((d: string) => dset(String(d).slice(0, 7)).add(String(d)));
   if (typeof sm.month === 'string') kmBy[sm.month] = Number(sm.kmMonth) || 0;
   const weekAdd: Record<string, number> = {};
+  // 2027 rule (summary v12): walks of 2 km or 20 min count in Constância and in the km of Medalhas.
+  // W = with walks; walks the app already counted come in sm.walksW.
+  const knownW = new Set<string>((Array.isArray(sm.walksW) ? sm.walksW : []).map((r: string) => String(r).slice(0, 16)));
+  const weekAddW: Record<string, number> = {};
+  const kmByW: Record<string, number> = {};
+  if (typeof sm.month === 'string' && sm.kmMonthW != null) kmByW[sm.month] = Number(sm.kmMonthW) || 0;
   let newest = '';
   (Array.isArray(acts) ? acts : []).forEach((a) => {
     const t = a.sport_type || a.type;
@@ -355,6 +361,12 @@ async function refreshLive(aid: number): Promise<any> {
     const day = start.slice(0, 10);
     const isRun = RUN_TYPES.includes(t) && a.distance > 0;
     if (isRun || (a.moving_time ?? 0) >= 600) dset(day.slice(0, 7)).add(day);
+    const isWalkQ = (t === 'Walk' || t === 'Hike') && (a.distance >= 2000 || (a.moving_time ?? 0) >= 1200);
+    if (isWalkQ && !knownW.has(start)) {
+      knownW.add(start);
+      kmByW[day.slice(0, 7)] = (kmByW[day.slice(0, 7)] ?? 0) + a.distance / 1000;
+      weekAddW[weekKey(day)] = (weekAddW[weekKey(day)] ?? 0) + 1;
+    }
     if (!isRun || known.has(start)) return;
     known.add(start);
     // Same tag the app publishes (see runTag in the app): street start rounded to ~1 km, or "i"
@@ -364,6 +376,7 @@ async function refreshLive(aid: number): Promise<any> {
     runs.push(start + (indoor ? '|i' : '|' + Number(ll[0]).toFixed(2) + ',' + Number(ll[1]).toFixed(2)));
     if (start > newest) newest = start;
     kmBy[day.slice(0, 7)] = (kmBy[day.slice(0, 7)] ?? 0) + a.distance / 1000;
+    kmByW[day.slice(0, 7)] = (kmByW[day.slice(0, 7)] ?? 0) + a.distance / 1000;
     if (a.distance >= 1000 || (a.moving_time ?? 0) >= 600) {
       const wk = weekKey(day);
       weekAdd[wk] = (weekAdd[wk] ?? 0) + 1;
@@ -396,14 +409,36 @@ async function refreshLive(aid: number): Promise<any> {
     }
     live.act12 = act;
   }
+  if (sm.wkcW && typeof sm.wkcW === 'object') {
+    const cnt: Record<string, number> = { ...sm.wkcW };
+    Object.keys(weekAdd).forEach((k) => { cnt[k] = (cnt[k] ?? 0) + weekAdd[k]; });
+    Object.keys(weekAddW).forEach((k) => { cnt[k] = (cnt[k] ?? 0) + weekAddW[k]; });
+    let wk = curWeek, used = 0, act = 0;
+    if ((cnt[wk] ?? 0) < 2) wk = addDays(wk, -7);
+    for (let i = 0; i < 40 && used < 12; i++, wk = addDays(wk, -7)) {
+      const n = cnt[wk] ?? 0;
+      if (n < 2 && pauses[wk]) continue;
+      used++; if (n >= 2) act++;
+    }
+    live.act12W = act;
+  }
   if (sm.month === month && Array.isArray(sm.kmT) && Array.isArray(sm.dT)) {
     const km = kmBy[month] ?? 0, nDays = daysBy[month]?.size ?? 0;
     const kt = tierIdx(km, sm.kmT), dt = tierIdx(nDays, sm.dT);
     Object.assign(live, { kmMonth: Math.round(km * 1000) / 1000, daysMonth: nDays, kmTier: kt, daysTier: dt, medals: (kt + 1) + (dt + 1) });
+    if (Array.isArray(sm.kmTW) && sm.kmMonthW != null) {
+      const kmW = kmByW[month] ?? 0, ktW = tierIdx(kmW, sm.kmTW);
+      Object.assign(live, { kmMonthW: Math.round(kmW * 1000) / 1000, kmTierW: ktW, medalsW: (ktW + 1) + (dt + 1) });
+    }
   } else if (typeof sm.month === 'string' && sm.month < month) {
     // The month turned and the app wasn't opened yet. The summary's own month fields stay as they are
     // (they belong to the month that closed); the new month goes apart, in "nm".
     live.nm = newMonthMedals(sm, month, kmBy, daysBy) ?? { month, wait: 1 };
+    // the same with walks (summary v12): monW and kmMonthW instead of mon and kmMonth
+    if (live.nm && !live.nm.wait && sm.monW && sm.kmMonthW != null) {
+      const w = newMonthMedals({ ...sm, mon: sm.monW }, month, kmByW, daysBy);
+      if (w) Object.assign(live.nm, { kmMonthW: w.kmMonth, kmTierW: w.kmTier, medalsW: w.medals, kmTW: w.kmT });
+    }
   }
   const prev = (await configDoc(aid, 'live'))?.data;
   // The time shown as "números de" only moves when the numbers do: equal to the summary, it is the
@@ -420,7 +455,7 @@ async function refreshLive(aid: number): Promise<any> {
   await sb.from('docs').upsert({ athlete_id: aid, col: 'config', id: 'live', data: live, updated_at: new Date().toISOString() });
   return live;
 }
-const LIVE_KEYS = ['runs', 'thisWeek', 'streak', 'bestStreak', 'kmMonth', 'daysMonth', 'kmTier', 'daysTier', 'medals', 'act12', 'nm'];
+const LIVE_KEYS = ['runs', 'thisWeek', 'streak', 'bestStreak', 'kmMonth', 'daysMonth', 'kmTier', 'daysTier', 'medals', 'act12', 'nm', 'act12W', 'kmMonthW', 'kmTierW', 'medalsW'];
 // deno-lint-ignore no-explicit-any
 function mergeLive(summary: any, live: any) {
   if (!summary || !live || live.base !== summary.at) return { summary, live_at: null };
