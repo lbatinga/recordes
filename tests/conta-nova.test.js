@@ -21,7 +21,7 @@ test('primeira conexão: notificação só pro dono, com o nome da pessoa', asyn
   const srv = preparar();
   await entrar(srv, 555, 'Jheffeson', false);
   const p = JSON.parse(JSON.stringify(srv.ev('__push')));
-  assert.deepEqual(p, [{ aid: 3938024, title: 'Nova pessoa no Recordes', body: 'Jheffeson conectou o Strava. Fale com o Claude pra colocar no grupo.' }]);
+  assert.deepEqual(p, [{ aid: 3938024, title: 'Nova pessoa no Recordes', body: 'Jheffeson conectou o Strava. Toque pra colocar no grupo.' }]);
 });
 
 test('quem já tinha conta (entrar de novo, outro celular) não gera notificação; nem o próprio dono', async () => {

@@ -242,6 +242,20 @@ details.hq[open] .sec-i::before{content:"\2212"}
 .adm-tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
 .adm-box{margin:4px 0 0;padding:10px 12px 10px 30px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
 .adm-ok{padding-left:12px;font-size:14px}
+.np{padding:12px 14px;margin-top:4px}
+.np + .np{margin-top:8px}
+.np b{font-size:17px}
+.np p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.np .np-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+.np .np-q{color:var(--ink);font-weight:700;margin-top:12px}
+.np .np-err{color:var(--ink);font-weight:700}
+.np-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.np-seg button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 6px;font:inherit;font-weight:700;font-size:15px;min-height:52px;line-height:1.15;cursor:pointer}
+.np-seg button small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.np-seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.np-seg button[aria-pressed="true"] small{color:var(--bg);opacity:.75}
+.np-done{padding-left:12px;font-size:15px}
+.g-wait{margin:10px 0 0;font-size:14px;color:var(--bib-muted)}
 .adm-card{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
 .adm-h{margin:0 0 2px;font-weight:700;font-size:17px}
 .adm-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
@@ -1187,7 +1201,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-08a';
+  var APP_VER = '2026-12-08b';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -3926,6 +3940,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   function render(){
     var ab = document.getElementById('admin-btn');
     if (ab) ab.hidden = !(me && ADMIN_IDS.indexOf(Number(me.id)) > -1);
+    if (ab && !ab.hidden) adminFromLink();
     var isLogin = state.status === 'login';
     document.body.classList.toggle('login', isLogin);
     var h1t = $('#scr-title');
@@ -4428,6 +4443,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (oldApp.length) alerts.push('<strong>' + joinPt(oldApp) + ':</strong> app em versão antiga (atualiza quando ' + (oldApp.length > 1 ? 'abrirem' : 'abrir') + ')');
 
     var html = '<p class="hq-intro">Só você vê esta tela. Mostra o que está salvo de cada um, sem peso, treinos ou mapa.</p>' +
+      pendingHtml() +
       '<p class="adm-tag">Pra conferir</p>' +
       (alerts.length ? '<ul class="adm-box hq-li">' + alerts.map(function(a){ return '<li>' + a + '</li>'; }).join('') + '</ul>'
         : '<p class="adm-box adm-ok">Nada pra conferir agora.</p>');
@@ -4493,21 +4509,97 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     html += '<p class="adm-note">O placar de cada um está na aba Grupo.</p>';
     return html;
   }
+  /* Pessoas novas (08/12/2026): whoever connected the Strava and is not in the group yet. The owner puts
+     them in the group from here (the server writes everyone's config/partner) or sets them aside.
+     admPending: from /admin; admNp: what the card shows { id, step: 'confirm'|'busy'|'done'|'err', when }. */
+  var admPending = [], admNp = null;
+  function npWhen(iso){
+    var d = iso ? new Date(iso) : null; if (!d || isNaN(d)) return '';
+    var day = isoOf(d) === isoOf(new Date()) ? 'hoje' : admDay(isoOf(d));
+    return day + ', ' + pad2(d.getHours()) + 'h' + pad2(d.getMinutes());
+  }
+  function npNextMonth(){ var d = new Date(); return MON_FULL[(d.getMonth() + 1) % 12]; }
+  function npThisMonth(){ return MON_FULL[new Date().getMonth()]; }
+  function pendingHtml(){
+    var done = admNp && admNp.step === 'done' ? admNp : null;
+    if (!admPending.length && !done) return '';
+    var cap = function(t){ return t.replace(/^./, function(c){ return c.toUpperCase(); }); };
+    var out = '<p class="adm-tag">Pessoas novas</p>';
+    if (done) out += '<p class="adm-box np-done">✓ <strong>' + esc(done.name) + ' entrou no grupo.</strong> ' +
+      (done.when === 'now' ? 'Já conta no placar de ' + npThisMonth() + '.' : 'Conta no placar a partir de ' + npNextMonth() + '. Até lá aparece no grupo, mas fora da pontuação.') + '</p>';
+    admPending.forEach(function(p){
+      var nm = esc(p.firstname || 'Atleta'), on = admNp && admNp.id === p.id ? admNp : null;
+      if (on && (on.step === 'confirm' || on.step === 'busy' || on.step === 'err')) {
+        var busy = on.step === 'busy';
+        out += '<div class="adm-box np"><b>Colocar ' + nm + ' no grupo?</b>' +
+          '<p>' + nm + ' passa a ver o placar de vocês, e quem já está no grupo passa a ver ' + nm + ' quando abrir o app.</p>' +
+          '<p class="np-q">Conta no placar a partir de</p>' +
+          '<div class="np-seg"><button type="button" data-np-when="now" aria-pressed="' + (on.when === 'now') + '"' + (busy ? ' disabled' : '') + '>' + cap(npThisMonth()) + '<small>este mês' + (new Date() < parseIso(RULES_2027 + '-01') ? ', só corrida' : '') + '</small></button>' +
+          '<button type="button" data-np-when="next" aria-pressed="' + (on.when !== 'now') + '"' + (busy ? ' disabled' : '') + '>' + cap(npNextMonth()) + '<small>' + (mkey(new Date()) === '2026-12' ? 'já com caminhada' : 'mês que vem') + '</small></button></div>' +
+          (on.step === 'err' ? '<p class="np-err">Não deu certo. Tente de novo em instantes.</p>' : '') +
+          '<div class="np-acts"><button type="button" class="btn" data-np="cancel"' + (busy ? ' disabled' : '') + '>Cancelar</button>' +
+          '<button type="button" class="btn primary" data-np="add" data-id="' + p.id + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Salvando…' : 'Confirmar') + '</button></div></div>';
+      } else {
+        out += '<div class="adm-box np"><b>' + nm + '</b><p>Conectou o Strava' + (p.created_at ? ' ' + npWhen(p.created_at) : '') + '. Ainda não está no grupo.</p>' +
+          '<div class="np-acts"><button type="button" class="btn" data-np="ignore" data-id="' + p.id + '">Não é do grupo</button>' +
+          '<button type="button" class="btn primary" data-np="ask" data-id="' + p.id + '">Colocar no grupo</button></div></div>';
+      }
+    });
+    return out;
+  }
+  var admAll = [];
+  function admRedraw(){ var y = $('#help-body').scrollTop; $('#help-body').innerHTML = adminHtml(admAll); $('#help-body').scrollTop = y; }
+  $('#help-body').addEventListener('click', function(ev){
+    var t = ev.target.closest && ev.target.closest('[data-np],[data-np-when]');
+    if (!t || t.disabled) return;
+    var w = t.getAttribute('data-np-when');
+    if (w) { if (admNp) admNp.when = w; admRedraw(); return; }
+    var act = t.getAttribute('data-np'), id = Number(t.getAttribute('data-id'));
+    var p = admPending.filter(function(x){ return x.id === id; })[0];
+    if (act === 'cancel') { admNp = null; admRedraw(); return; }
+    if (act === 'ask' && p) { admNp = { id: id, step: 'confirm', when: 'next' }; admRedraw(); return; }
+    if (act === 'ignore' && p) {
+      admPending = admPending.filter(function(x){ return x.id !== id; }); admRedraw();
+      apiFetch('/admin/ignore', { method: 'POST', body: { id: id } }).catch(function(){ admPending.push(p); admRedraw(); });
+      return;
+    }
+    if (act === 'add' && p && admNp) {
+      var when = admNp.when === 'now' ? 'now' : 'next';
+      admNp.step = 'busy'; admRedraw();
+      apiFetch('/admin/add', { method: 'POST', body: { id: id, when: when } }).then(function(j){
+        admPending = admPending.filter(function(x){ return x.id !== id; });
+        admNp = { id: id, step: 'done', when: when, name: p.firstname || 'Atleta' };
+        if (j && j.since) GROUP_SINCE[String(id)] = j.since;
+        admRedraw();
+        loadPartner();
+      }).catch(function(){ admNp = { id: id, step: 'err', when: when }; admRedraw(); });
+    }
+  });
   async function openAdmin(){
     helpFrom = $('#menu-btn');
+    admNp = null;
     $('#help-title').textContent = 'Conferência';
     $('#help-body').innerHTML = '<p class="hq-intro">Carregando…</p>';
     var dlg = $('#help');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
     try {
       var j = await apiFetch('/admin');
-      $('#help-body').innerHTML = adminHtml((j && j.people) || []);
+      admPending = (j && Array.isArray(j.pending)) ? j.pending : [];
+      admAll = (j && j.people) || [];
+      $('#help-body').innerHTML = adminHtml(admAll);
     } catch (e) {
       $('#help-body').innerHTML = '<div class="msg"><strong>Não deu pra carregar</strong>' + (e && e.code === 'forbidden' ? 'Esta tela é só pra quem administra o app.' : 'Tente de novo em instantes.') + '</div>';
     }
     $('#help-body').scrollTop = 0;
   }
   $('#admin-btn').addEventListener('click', openAdmin);
+  // The new-account notice opens the app at #conferencia.
+  function adminFromLink(){
+    if (location.hash !== '#conferencia') return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    setTimeout(openAdmin, 0);
+  }
+  window.addEventListener('hashchange', function(){ if (me && ADMIN_IDS.indexOf(Number(me.id)) > -1) adminFromLink(); });
   $('#help-fab').addEventListener('click', openHelp);
   $('#help-close').addEventListener('click', function(){
     var dlg = $('#help');
@@ -5968,10 +6060,14 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     }));
     var ref = mine.month;
     var lines = linesFor(ref);
-    var pts = scoreBoard(people, ref);
-    var rank = rankBoard(people, pts, ref);
     var k = mkey(new Date()), snap = {};
-    people.forEach(function(p){ snap[p.id] = pts[p.id]; });
+    /* Someone put in the group to count from a later month (08/12/2026) shows up in the group but stays
+       out of this month's score, the same way closeMonths leaves them out of the month's closing. */
+    var waitP = people.filter(function(p){ var d = GROUP_SINCE[String(p.id)]; return d && d.slice(0, 7) > k; });
+    var scored = people.filter(function(p){ return waitP.indexOf(p) < 0; });
+    var pts = scoreBoard(scored, ref);
+    var rank = rankBoard(scored, pts, ref);
+    scored.forEach(function(p){ snap[p.id] = pts[p.id]; });
     var gDirty = storeMonth(k, snap, rank);
     if (closeMonths(people, k)) gDirty = true;
     if (gDirty && db) putDoc('config', 'grouphist', { months: groupHist, order: groupOrder, ties: groupTies, closed: groupClosed });
@@ -5980,7 +6076,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var board = '<article class="bib duo-score"><div class="band band-ink"><span>Classificação</span><span class="bd">' + MON_FULL[new Date().getMonth()] + ', até agora</span></div>' +
       '<div class="bib-body"><ol class="g-rank">' + rank.map(function(r){
         return '<li><span class="g-r">' + r.pos + 'º</span><span class="g-n">' + esc(r.p.name) + updLine(r.p) + '</span><span class="g-p">' + ptsWord(pts[r.p.id]) + '</span></li>';
-      }).join('') + '</ol></div><div class="bib-foot"></div></article>';
+      }).join('') + '</ol>' + waitP.map(function(p){
+        var d = GROUP_SINCE[String(p.id)];
+        return '<p class="g-wait">' + (p.mine ? 'Você entra' : esc(p.name) + ' entra') + ' no placar em ' + MON_FULL[+d.slice(5, 7) - 1] + '.</p>';
+      }).join('') + '</div><div class="bib-foot"></div></article>';
 
     // ---- the year: who won each month (group months, plus the months the founders played as a duo)
     var pcol = personColors(people);
@@ -6033,7 +6132,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     function sameTop(p, q){ return near(yWins[p.id], yWins[q.id]) && yPts[p.id] === yPts[q.id]; }
     function fmtWins(v){ return near(v, Math.round(v)) ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); }
     function monthsWord(v){ return near(v, 1) ? ' mês' : ' meses'; }
-    var yOrder = people.slice().sort(function(a, b){
+    var yOrder = people.filter(function(p){ var d = GROUP_SINCE[String(p.id)]; return !d || d.slice(0, 4) <= year; }).sort(function(a, b){
       return near(yWins[a.id], yWins[b.id]) ? yPts[b.id] - yPts[a.id] : yWins[b.id] - yWins[a.id];
     });
     for (var gi = 0; gi < yOrder.length;) {
@@ -6084,7 +6183,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     }
 
     // ---- line by line: one row per line, one column per person (you first, then by place)
-    var cols = [people[0]].concat(rank.map(function(r){ return r.p; }).filter(function(p){ return !p.mine; }));
+    var cols = (waitP.indexOf(people[0]) < 0 ? [people[0]] : []).concat(rank.map(function(r){ return r.p; }).filter(function(p){ return !p.mine; }));
     var anyNa = false;
     // 4 or more people: each line's name goes on its own row above the numbers, so the numbers get the whole width.
     var compact = cols.length >= 4;

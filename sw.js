@@ -2,7 +2,7 @@
 // Keeps the app shell available offline. The page itself is always fetched
 // from the network first so updates show up on the next open; Strava data
 // is never cached here (it goes through the backend with no-store).
-const CACHE = 'rc-shell-v63';
+const CACHE = 'rc-shell-v64';
 const SHELL = ['./', './index.html', './treino.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -45,15 +45,18 @@ self.addEventListener('push', (e) => {
     icon: './icon-192.png',
     badge: './badge-96.png',
     tag: d.tag || 'recordes',
-    data: { url: './', reload: !!d.reload },
+    // open: a screen to land on ("conferencia" for the owner's new-account notice).
+    data: { url: d.open ? './#' + d.open : './', reload: !!d.reload },
   }));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = new URL('./', self.registration.scope).href;
+  const dest = (e.notification.data && e.notification.data.url) || './';
+  const target = new URL(dest, self.registration.scope).href;
   // Update notices reload an app left open in the background, so the tap lands on the new version.
-  const reload = !!(e.notification.data && e.notification.data.reload);
+  // A notice that opens a screen also takes an open app there.
+  const reload = !!(e.notification.data && e.notification.data.reload) || dest.indexOf('#') >= 0;
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {

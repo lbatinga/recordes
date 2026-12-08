@@ -172,7 +172,7 @@ async function writeSubs(aid: number, subs: PushSub[]) {
   await sb.from('docs').upsert({ athlete_id: aid, col: 'config', id: 'push', data: { subs }, updated_at: new Date().toISOString() });
 }
 // Sends to every device of the athlete; drops subscriptions the push service says are gone.
-async function sendPush(aid: number, msg: { title: string; body: string; tag?: string; reload?: boolean }): Promise<{ sent: number; failed: number }> {
+async function sendPush(aid: number, msg: { title: string; body: string; tag?: string; reload?: boolean; open?: string }): Promise<{ sent: number; failed: number }> {
   const subs = await readSubs(aid);
   if (!subs.length) return { sent: 0, failed: 0 };
   const k = await vapid();
@@ -519,6 +519,43 @@ async function listActivities(aid: number, after: number | null) {
   return { activities: out, has_next_page: false, partial };
 }
 
+// ---------- joining the group from the Conferência (08/12/2026) ----------
+// Accounts that never show up as "Pessoas novas" (1 = test account made while building the app).
+const NEVER_PENDING = [1];
+// deno-lint-ignore no-explicit-any
+function groupIdsOf(v: any): number[] {
+  return (Array.isArray(v?.athlete_ids) ? v.athlete_ids : v?.athlete_id ? [v.athlete_id] : []).map(Number).filter((x: number) => x > 0);
+}
+// Connected accounts that are not in the owner's group and were not set aside with "Não é do grupo".
+// deno-lint-ignore no-explicit-any
+function pendingPeople(aths: any[], groupIds: number[], ignored: number[]) {
+  return (aths ?? [])
+    .filter((a) => !groupIds.includes(Number(a.athlete_id)) && !ignored.includes(Number(a.athlete_id)) && !NEVER_PENDING.includes(Number(a.athlete_id)))
+    .map((a) => ({ id: Number(a.athlete_id), firstname: a.firstname ?? null, lastname: a.lastname ?? null, created_at: a.created_at ?? null }))
+    .sort((a, b) => (String(a.created_at) < String(b.created_at) ? 1 : -1));
+}
+/* The config/partner of every member after someone joins: each one lists all the others, and all
+   share the same "since" (entry dates), now with the new person's. Pure, so the tests check it. */
+// deno-lint-ignore no-explicit-any
+function groupAfterAdd(ownerId: number, ownerPartner: any, newId: number, since: string): Record<string, any> {
+  const members = [ownerId, ...groupIdsOf(ownerPartner).filter((x) => x !== ownerId)];
+  if (members.includes(newId)) throw new HttpError(409, 'already_in_group');
+  if (members.length >= 10) throw new HttpError(400, 'group_full');
+  const all = [...members, newId];
+  const sinceAll = { ...(ownerPartner?.since && typeof ownerPartner.since === 'object' ? ownerPartner.since : {}), [String(newId)]: since };
+  // deno-lint-ignore no-explicit-any
+  const out: Record<string, any> = {};
+  all.forEach((m) => { out[String(m)] = { since: sinceAll, athlete_ids: all.filter((x) => x !== m) }; });
+  return out;
+}
+// "this month" counts from today; "next month" from its first day (Brazil time).
+function sinceFor(when: string): string {
+  const today = todayBR();
+  if (when === 'now') return today;
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+  return m === 12 ? (y + 1) + '-01-01' : y + '-' + String(m + 1).padStart(2, '0') + '-01';
+}
+
 async function handle(req: Request, path: string, url: URL): Promise<Response> {
   if (path === '/auth' && req.method === 'POST') {
     const b = await req.json().catch(() => ({}));
@@ -550,7 +587,7 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
     // to the group without waiting to be told. Only on the very first connection, never for the owner.
     if (!before.error && !before.data && !ADMIN_IDS.includes(Number(athId))) {
       const who = String(ath.firstname ?? '').trim() || 'Uma pessoa nova';
-      const note = Promise.all(ADMIN_IDS.map((adm) => sendPush(adm, { title: 'Nova pessoa no Recordes', body: who + ' conectou o Strava. Fale com o Claude pra colocar no grupo.', tag: 'conta-nova' })))
+      const note = Promise.all(ADMIN_IDS.map((adm) => sendPush(adm, { title: 'Nova pessoa no Recordes', body: who + ' conectou o Strava. Toque pra colocar no grupo.', tag: 'conta-nova', open: 'conferencia' })))
         .catch((e) => console.error('conta nova', e));
       // deno-lint-ignore no-explicit-any
       const er = (globalThis as any).EdgeRuntime;
@@ -880,7 +917,42 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
         errors: (Array.isArray(doc(pid, 'errors')?.items) ? doc(pid, 'errors').items : []).map((x: any) => ({ msg: x.msg, page: x.page, src: x.src, line: x.line, ver: x.ver, n: x.n, last: x.last })),
       };
     });
-    return json(req, { people });
+    // People who connected and are not in the group yet ("Pessoas novas").
+    const [allAths, adm] = await Promise.all([
+      sb.from('athletes').select('athlete_id, firstname, lastname, created_at'),
+      systemDoc('admin'),
+    ]);
+    const ignored = Array.isArray(adm?.ignored) ? adm.ignored.map(Number) : [];
+    return json(req, { people, pending: pendingPeople(allAths.data ?? [], ids, ignored) });
+  }
+  if (path === '/admin/add' && req.method === 'POST') {
+    // "Colocar no grupo": writes config/partner of every member at once (the app can't write it).
+    if (!ADMIN_IDS.includes(aid)) throw new HttpError(403, 'forbidden');
+    const b = await req.json().catch(() => ({}));
+    const newId = Number(b?.id);
+    const when = b?.when === 'now' ? 'now' : 'next';
+    if (!(newId > 0) || NEVER_PENDING.includes(newId) || newId === aid) throw new HttpError(400, 'bad_request');
+    const who = await sb.from('athletes').select('athlete_id, firstname').eq('athlete_id', newId).maybeSingle();
+    if (who.error) throw new HttpError(500, 'db_error', who.error.message);
+    if (!who.data) throw new HttpError(404, 'not_found');
+    const since = sinceFor(when);
+    const docs = groupAfterAdd(aid, (await configDoc(aid, 'partner'))?.data ?? null, newId, since);
+    const at = new Date().toISOString();
+    const { error } = await sb.from('docs').upsert(Object.keys(docs).map((m) => ({ athlete_id: Number(m), col: 'config', id: 'partner', data: docs[m], updated_at: at })));
+    if (error) throw new HttpError(500, 'db_error', error.message);
+    return json(req, { ok: true, id: newId, since, members: Object.keys(docs).map(Number) });
+  }
+  if (path === '/admin/ignore' && req.method === 'POST') {
+    // "Não é do grupo": the person stops showing up in "Pessoas novas". Nothing else changes.
+    if (!ADMIN_IDS.includes(aid)) throw new HttpError(403, 'forbidden');
+    const b = await req.json().catch(() => ({}));
+    const id = Number(b?.id);
+    if (!(id > 0)) throw new HttpError(400, 'bad_request');
+    const adm = (await systemDoc('admin')) ?? {};
+    const ignored = Array.isArray(adm.ignored) ? adm.ignored.map(Number) : [];
+    if (!ignored.includes(id)) ignored.push(id);
+    await sb.from('docs').upsert({ athlete_id: 0, col: 'system', id: 'admin', data: { ...adm, ignored }, updated_at: new Date().toISOString() });
+    return json(req, { ok: true });
   }
   if (path === '/log' && req.method === 'POST') {
     // Errors the app hit on this person's phone (window.onerror / unhandled promise). Kept in
