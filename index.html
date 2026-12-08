@@ -1859,7 +1859,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
           '<div><span class="st-v">' + (hr != null ? hr + '<small> bpm</small>' : '--') + '</span><span class="st-k">Batimentos médios</span></div>' +
         '</div>' +
         recBadge(recs.length, esc('Recorde de caminhada em ' + joinPt(recs)), ' de caminhada') +
-        '<p class="bib-note">Conta na semana e na Constância do Grupo.</p>' +
+        '<p class="bib-note">' + (weekWalks() ? 'Conta na semana e na Constância do Grupo.' : 'Caminhada de 2 km ou 20 minutos passa a contar na semana e na Constância do Grupo em janeiro de 2027.') + '</p>' +
       '</div><div class="bib-foot"></div></section>';
   }
 
@@ -2235,9 +2235,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     for (var d = 0; d < WEEK_PLAN; d++) dots += '<span class="wk-dot' + (d < st.thisWeek ? ' on' : '') + (d >= WEEK_TARGET ? ' bonus' : '') + '"></span>';
     var miss = WEEK_TARGET - st.thisWeek, seq = st.current + (st.current === 1 ? ' semana seguida' : ' semanas seguidas');
     // From January 2027 walks fill the dots too; say how many, since the month line below is runs only.
-    var wkNow = weekStart(nowD()).getTime(), nW = weekWalks() ? groupWalks().filter(function(w){ return weekStart(w.d).getTime() === wkNow; }).length : 0;
-    var nR = st.thisWeek - nW;
-    var mix = nW ? (nR ? nR + (nR === 1 ? ' corrida, ' : ' corridas, ') : '') + nW + (nW === 1 ? ' caminhada. ' : ' caminhadas. ') : '';
+    var wkNow = weekStart(nowD()).getTime(), nW = groupWalks().filter(function(w){ return weekStart(w.d).getTime() === wkNow; }).length;
+    var nR = weekWalks() ? st.thisWeek - nW : st.thisWeek;
+    var mix = !nW ? '' : weekWalks() ? (nR ? nR + (nR === 1 ? ' corrida, ' : ' corridas, ') : '') + nW + (nW === 1 ? ' caminhada. ' : ' caminhadas. ')
+      : (nW === 1 ? '1 caminhada' : nW + ' caminhadas') + ' fora da conta: caminhada passa a contar em janeiro. ';
     var wkSub = mix + (st.pausedNow ? 'Semana pausada: ' + esc(st.pausedNow)
       : miss <= 0 ? 'Semana garantida' + (st.current ? '. ' + cap1(seq) : '')
       : (miss === 1 ? 'Falta 1 treino' : 'Faltam ' + miss + ' treinos') + (st.current ? ' pra manter ' + seq : ' pra começar uma sequência'));
@@ -3885,7 +3886,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (view === 'dupla') return html + duplaTab();
 
     var all = analyze(state.sessions, 'tudo').list;
-    var walks27 = view === 'inicio' && weekWalks() ? groupWalks() : [];
+    // Walks show on Início from now on (last workout, and people who only walk); they count in the week from January 2027.
+    var walks27 = view === 'inicio' ? groupWalks() : [];
     if (!all.length && !walks27.length) {
       var soon = { inicio: 'Aqui vão aparecer o seu último treino, a semana, as medalhas do mês e as metas de cada distância.',
         recordes: 'Aqui vão aparecer os seus melhores tempos em cada distância, na rua e na esteira.',
