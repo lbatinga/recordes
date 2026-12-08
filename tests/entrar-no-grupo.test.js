@@ -91,7 +91,7 @@ test('Conferência: pessoa nova aparece no topo; confirmar mostra os dois meses,
   let h = app.ev('adminHtml(' + JSON.stringify(all) + ')');
   assert.match(h, /Pessoas novas/);
   assert.match(h, /Conectou o Strava hoje, 18h40/);
-  assert.ok(h.indexOf('Pessoas novas') < h.indexOf('Pra conferir'));
+  assert.ok(h.indexOf('Pessoas novas') < h.indexOf('Pra resolver'));
   app.ev(`admNp = { id: ${J}, step: 'confirm', when: 'next' }`);
   h = app.ev('adminHtml(' + JSON.stringify(all) + ')');
   assert.match(h, /Colocar Jheffeson no grupo\?/);
@@ -102,4 +102,27 @@ test('Conferência: pessoa nova aparece no topo; confirmar mostra os dois meses,
   assert.match(h, /Jheffeson entrou no grupo\.<\/strong> Conta no placar a partir de janeiro/);
   app.ev(`admNp = null`);
   assert.doesNotMatch(app.ev('adminHtml(' + JSON.stringify(all) + ')'), /Pessoas novas/, 'sem ninguém novo, a seção some');
+});
+
+test('Conferência enxuta: só o que precisa de atenção, por pessoa; o resto vira "tudo certo"', () => {
+  const app = loadApp('2027-01-14T10:00:00');
+  app.ev(`me = { id: ${L}, firstname: 'Lucas' }`);
+  const now = app.ev('Date.now()');
+  const ok = { at: now - 3600e3, app: app.ev('APP_VER') };
+  const ativa = (time, bib) => ({ date: '2027-01-16', short: 'Ativa Run 2027', km: 5, time, bib, chip: 0 });
+  const all = [
+    { id: L, firstname: 'Lucas', summary: ok, push: 2, races: [ativa('16:00', '12')], errors: [] },
+    { id: D, firstname: 'Lidiane', summary: ok, push: 1, races: [ativa('16:30', '')], errors: [] },
+    { id: F, firstname: 'Luiz', summary: ok, push: 1, races: [], errors: [] },
+    { id: J, firstname: 'Jheffeson', summary: { at: now - 8 * 86400e3, app: 'velha' }, push: 0, races: [], errors: [] },
+  ];
+  const h = app.ev('adminHtml(' + JSON.stringify(all) + ')');
+  assert.match(h, /<b>Lidiane<\/b><ul class="hq-li"><li>Ativa Run 2027 \(16\/01\): falta o número de peito<\/li><\/ul>/);
+  assert.match(h, /<b>Jheffeson<\/b><ul class="hq-li"><li>não abre o app desde 06\/01 \(8 dias\)<\/li><li>notificações desligadas<\/li>/);
+  assert.doesNotMatch(h, /versão antiga/, 'quem não abre há dias não repete a versão');
+  assert.match(h, /Ativa Run 2027 \(16\/01\): largada diferente\. Lucas 16h00, Lidiane 16h30/);
+  assert.match(h, /Tudo certo com Lucas e Luiz\./);
+  assert.doesNotMatch(h, /Situação|Metas|<table/, 'sem as tabelas completas');
+  const limpo = app.ev('adminHtml(' + JSON.stringify(all.slice(0, 3).map((p) => ({ ...p, races: [] }))) + ')');
+  assert.match(limpo, /Nada pra resolver\. Tudo em dia com todo mundo\./);
 });

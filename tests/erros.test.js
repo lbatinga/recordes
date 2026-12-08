@@ -46,7 +46,7 @@ test('Conferência: erro recente aparece no aviso e na lista do fim', () => {
     { id: 2, firstname: 'Lidiane', summary: { at: Date.now(), app: 'x' }, races: [], errors: [{ msg: '<b>quebrou</b>', page: 'treino', line: 4, ver: 'v', n: 3, last: now }, { msg: 'antigo', page: 'app', n: 1, last: velho }] },
   ];
   const h = app.ev('adminHtml(' + JSON.stringify(all) + ')');
-  assert.match(h, /Lidiane:<\/strong> 1 erro no app nos últimos 14 dias/);
+  assert.match(h, /<b>Lidiane<\/b>.*<li>1 erro no app nos últimos 14 dias/);
   assert.match(h, /&lt;b&gt;quebrou&lt;\/b&gt;/);
   assert.match(h, /Treino do dia · linha 4 · versão v · 3 vezes/);
   assert.doesNotMatch(h, /antigo/);

@@ -242,6 +242,10 @@ details.hq[open] .sec-i::before{content:"\2212"}
 .adm-tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
 .adm-box{margin:4px 0 0;padding:10px 12px 10px 30px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
 .adm-ok{padding-left:12px;font-size:14px}
+.adm-p{padding:10px 14px}
+.adm-p + .adm-p{margin-top:8px}
+.adm-p b{font-size:16px}
+.adm-p ul{margin:4px 0 0;padding-left:18px;font-size:14px}
 .np{padding:12px 14px;margin-top:4px}
 .np + .np{margin-top:8px}
 .np b{font-size:17px}
@@ -4413,91 +4417,59 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   }
   function admDay(iso){ var d = parseIso(iso); return d ? pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) : iso; }
 
+  /* Conferência (enxuta desde 08/12/2026): only what needs attention, grouped by person; whoever has
+     nothing pending is named in one line. The full tables (situação, provas, metas) went away: with more
+     people they only grew, and every problem they could show is an item here. */
   function adminHtml(all){
     var today = isoOf(new Date());
-    var lim30 = isoOf(new Date(Date.now() - 30 * 86400000)), lim60 = isoOf(new Date(Date.now() - 60 * 86400000));
-    var myId = me && Number(me.id);
-    var others = all.filter(function(p){ return Number(p.id) !== myId; });
+    var lim30 = isoOf(new Date(Date.now() - 30 * 86400000)), in3 = isoOf(new Date(Date.now() + 3 * 86400000));
     var name = function(p){ return esc(p.firstname || 'Atleta'); };
-
-    // Alerts cover everyone, the owner included (a race without start time is his to fix too).
-    var alerts = [], noTime = {}, oldApp = [];
-    all.forEach(function(p){
-      var s = p.summary, nm = name(p);
-      if (!s || !s.at) { alerts.push('<strong>' + nm + ':</strong> ainda não publicou os números (nunca abriu o app até o fim)'); return; }
-      if (Date.now() - s.at > 5 * 86400000) alerts.push('<strong>' + nm + ':</strong> não abre o app desde ' + admWhen(s.at).split(',')[0]);
-      if (s.app !== APP_VER) oldApp.push(nm);
-      var past = {}; (s.pastRaces || []).forEach(function(r){ past[r.date] = true; });
-      var atIso = isoOf(new Date(s.at));
-      (p.races || []).forEach(function(r){
-        var lbl = esc(r.short || r.name) + ' (' + admDay(r.date) + ')';
-        if (r.date >= today && !r.time) (noTime[lbl] = noTime[lbl] || []).push(nm);
-        if (r.date < today && r.date >= lim30 && !(Number(r.chip) > 0)) alerts.push('<strong>' + nm + ':</strong> ' + lbl + ' sem tempo oficial');
-        if (r.date < today && atIso > r.date && !past[r.date]) alerts.push('<strong>' + nm + ':</strong> ' + lbl + ' não aparece como prova. A atividade foi marcada como Prova no Strava?');
-      });
-    });
     var errDays = 14, errLim = new Date(Date.now() - errDays * 86400000).toISOString();
     var recentErr = function(p){ return (p.errors || []).filter(function(e){ return e.last >= errLim; }); };
-    all.forEach(function(p){ var n = recentErr(p).length; if (n) alerts.push('<strong>' + name(p) + ':</strong> ' + n + (n === 1 ? ' erro' : ' erros') + ' no app nos últimos ' + errDays + ' dias (lista no fim)'); });
-    Object.keys(noTime).forEach(function(k){ alerts.unshift('<strong>' + k + ':</strong> sem horário de largada (' + joinPt(noTime[k]) + ')'); });
-    if (oldApp.length) alerts.push('<strong>' + joinPt(oldApp) + ':</strong> app em versão antiga (atualiza quando ' + (oldApp.length > 1 ? 'abrirem' : 'abrir') + ')');
+    var hm = function(t){ return String(t).replace(':', 'h'); };
 
-    var html = '<p class="hq-intro">Só você vê esta tela. Mostra o que está salvo de cada um, sem peso, treinos ou mapa.</p>' +
-      pendingHtml() +
-      '<p class="adm-tag">Pra conferir</p>' +
-      (alerts.length ? '<ul class="adm-box hq-li">' + alerts.map(function(a){ return '<li>' + a + '</li>'; }).join('') + '</ul>'
-        : '<p class="adm-box adm-ok">Nada pra conferir agora.</p>');
-    if (!others.length) return html;
-
-    // One table per topic: a row per item, a column per person. A value that is the same for
-    // everyone is written once across the row, so a difference stands out.
-    var head = '<tr><th></th>' + others.map(function(p){ return '<th>' + name(p) + '</th>'; }).join('') + '</tr>';
-    function row(label, cells){
-      var same = cells.length > 1 && cells.every(function(c){ return c === cells[0]; });
-      return '<tr><td class="adm-k">' + label + '</td>' + (same
-        ? '<td class="adm-same" colspan="' + cells.length + '">' + cells[0] + ' <span class="adm-both">(' + (cells.length === 2 ? 'os dois' : 'todos') + ')</span></td>'
-        : cells.map(function(c){ return '<td>' + c + '</td>'; }).join('')) + '</tr>';
-    }
-    function table(title, rows, cls){
-      return '<p class="adm-tag">' + title + '</p><div class="adm-tw"><table class="adm-t' + (cls ? ' ' + cls : '') + '"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>';
-    }
-    var none = '<span class="adm-no">—</span>';
-
-    // Situação
-    html += table('Situação',
-      row('Última abertura', others.map(function(p){ var s = p.summary; return s && s.at ? admWhen(s.at) : 'nunca'; })) +
-      row('Versão do app', others.map(function(p){ var s = p.summary; return s && s.app === APP_VER ? 'atual' : 'antiga'; })) +
-      row('Notificações', others.map(function(p){ return p.push > 0 ? 'ligadas' : 'desligadas'; })) +
-      row('Semanas pausadas', others.map(function(p){ var w = (p.pauses || []).slice().sort(); return w.length ? w.map(admDay).join(', ') : 'nenhuma'; })));
-
-    // Provas: one block per race (same date), upcoming first, then the last 60 days.
-    var byKey = {}, keys = [];
-    others.forEach(function(p, i){
+    var issues = {}, byDate = {};
+    var add = function(p, t){ (issues[p.id] = issues[p.id] || []).push(t); };
+    all.forEach(function(p){
+      var s = p.summary;
+      if (!s || !s.at) add(p, 'ainda não abriu o app até o fim (sem números publicados)');
+      else if (Date.now() - s.at > 5 * 86400000) add(p, 'não abre o app desde ' + admDay(isoOf(new Date(s.at))) + ' (' + Math.floor((Date.now() - s.at) / 86400000) + ' dias)');
+      else if (s.app !== APP_VER) add(p, 'app em versão antiga (atualiza quando abrir)');
+      if (!(p.push > 0)) add(p, 'notificações desligadas');
+      var ne = recentErr(p).length;
+      if (ne) add(p, ne + (ne === 1 ? ' erro' : ' erros') + ' no app nos últimos ' + errDays + ' dias (lista no fim)');
+      var past = {}; ((s && s.pastRaces) || []).forEach(function(r){ past[r.date] = true; });
+      var atIso = s && s.at ? isoOf(new Date(s.at)) : '';
       (p.races || []).forEach(function(r){
-        if (r.date < lim60) return;
-        if (!byKey[r.date]) { byKey[r.date] = { date: r.date, label: esc(r.short || r.name), km: r.km, by: {} }; keys.push(r.date); }
-        byKey[r.date].by[i] = r;
+        var lbl = esc(r.short || r.name) + ' (' + admDay(r.date) + ')';
+        if (r.date >= today) {
+          if (!r.time) add(p, lbl + ': sem horário de largada');
+          if (r.date <= in3 && !r.bib) add(p, lbl + ': falta o número de peito');
+          (byDate[r.date] = byDate[r.date] || []).push({ p: p, r: r });
+        } else {
+          if (r.date >= lim30 && !(Number(r.chip) > 0)) add(p, lbl + ': sem tempo oficial');
+          if (atIso && atIso > r.date && !past[r.date]) add(p, lbl + ': não aparece como prova. A atividade foi marcada como Prova no Strava?');
+        }
       });
     });
-    keys.sort(function(a, b){ var fa = a >= today, fb = b >= today; return fa !== fb ? (fa ? -1 : 1) : fa ? (a < b ? -1 : 1) : (a > b ? -1 : 1); });
-    html += '<p class="adm-tag">Provas</p>' + (keys.length ? '<div class="adm-tw"><table class="adm-t"><thead>' + head + '</thead><tbody>' + keys.map(function(k){
-      var R = byKey[k], fut = k >= today;
-      var cell = function(f){ return others.map(function(p, i){ var r = R.by[i]; return r ? f(r) : none; }); };
-      return '<tr class="adm-race"><td colspan="' + (others.length + 1) + '">' + R.label + ' · ' + admDay(k) + ' · ' + fmtKmShort(Number(R.km)) + ' km' + (fut ? '' : ' · já foi') + '</td></tr>' +
-        (fut ? row('Largada', cell(function(r){ return r.time ? r.time.replace(':', 'h') : '--'; })) : row('Tempo oficial', cell(function(r){ return Number(r.chip) > 0 ? fmtTime(Number(r.chip)) : 'sem'; }))) +
-        row('Peito', cell(function(r){ return r.bib ? esc(r.bib) : '--'; })) +
-        row('Local', cell(function(r){ return r.local ? esc(r.local) : '--'; }));
-    }).join('') + '</tbody></table></div>' : '<p class="adm-note">Nenhuma prova nos últimos 60 dias nem marcada.</p>');
+    // The same race for more than one person with different start times: one of them is wrong.
+    var raceIssues = Object.keys(byDate).sort().map(function(d){
+      var xs = byDate[d].filter(function(x){ return x.r.time; }), times = {};
+      xs.forEach(function(x){ times[x.r.time] = 1; });
+      if (Object.keys(times).length < 2) return '';
+      var r0 = byDate[d][0].r;
+      return esc(r0.short || r0.name) + ' (' + admDay(d) + '): largada diferente. ' + xs.map(function(x){ return name(x.p) + ' ' + hm(x.r.time); }).join(', ');
+    }).filter(Boolean);
 
-    // Metas: a row per distance; the goal on top, base and record below.
-    var gk = GOAL_KEYS.filter(function(k){ return others.some(function(p){ return p.goals && p.goals[k] && p.goals[k].baseT != null; }); });
-    if (gk.length) html += table('Metas', gk.map(function(k){
-      return row(DIST_BY[k].label, others.map(function(p){
-        var g = p.goals && p.goals[k], rg = p.summary && p.summary.raceGoals && p.summary.raceGoals[k];
-        if (!g || g.baseT == null) return none;
-        return 'até ' + fmtTime(g.hi) + '<span class="adm-sub">base ' + fmtTime(g.baseT) + '<br>recorde ' + (rg && rg.obj ? fmtTime(rg.obj) : '--') + '</span>';
-      }));
-    }).join(''), 'adm-narrow');
+    var withIssues = all.filter(function(p){ return issues[p.id]; }), fine = all.filter(function(p){ return !issues[p.id]; });
+    var html = '<p class="hq-intro">Só você vê esta tela. Aparece aqui só o que precisa de atenção.</p>' + pendingHtml() +
+      '<p class="adm-tag">Pra resolver</p>';
+    if (!withIssues.length && !raceIssues.length) return html + '<p class="adm-box adm-ok">Nada pra resolver. Tudo em dia com ' + (all.length > 1 ? 'todo mundo' : 'você') + '.</p>';
+    html += withIssues.map(function(p){
+      return '<div class="adm-box adm-p"><b>' + name(p) + '</b><ul class="hq-li">' + issues[p.id].map(function(t){ return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
+    }).join('');
+    if (raceIssues.length) html += '<div class="adm-box adm-p"><b>Provas em grupo</b><ul class="hq-li">' + raceIssues.map(function(t){ return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
+    if (fine.length) html += '<p class="adm-note">Tudo certo com ' + esc(joinPt(fine.map(function(p){ return p.firstname || 'Atleta'; }))) + '.</p>';
     var errHtml = all.map(function(p){
       var es = recentErr(p); if (!es.length) return '';
       return '<li><strong>' + name(p) + '</strong><ul>' + es.map(function(e){
@@ -4506,7 +4478,6 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       }).join('') + '</ul></li>';
     }).join('');
     if (errHtml) html += '<p class="adm-tag">Erros no app (' + errDays + ' dias)</p><ul class="adm-box hq-li">' + errHtml + '</ul>';
-    html += '<p class="adm-note">O placar de cada um está na aba Grupo.</p>';
     return html;
   }
   /* Pessoas novas (08/12/2026): whoever connected the Strava and is not in the group yet. The owner puts
