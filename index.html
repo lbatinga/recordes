@@ -42,6 +42,7 @@ window.va = window.va || function(){ (window.vaq = window.vaq || []).push(argume
   --rua:#0E9F9A;
   --esteira:#F2B300;
   --prova:#2B4BD8;
+  --caminhada:#5E7D2E;
   --prova-txt:#2B4BD8;
   --rec:#C62821;
   --rec-bib:#D92D27;
@@ -104,6 +105,7 @@ h2{font-family:var(--font-num);font-weight:800;font-size:28px;line-height:1;marg
 .band-rua{background:var(--rua);color:#fff}
 .band-esteira{background:var(--esteira);color:#1C1A12}
 .band-prova{background:var(--prova);color:#fff}
+.band-caminhada{background:var(--caminhada);color:#fff}
 .band-ink{background:var(--band-ink);color:#fff}
 .bib-body{padding:12px 22px 0}
 .bib-num{font-family:var(--font-num);font-weight:900;font-size:clamp(64px,21vw,112px);line-height:.86;letter-spacing:-.01em;margin:4px 0 0;font-variant-numeric:tabular-nums}
@@ -1828,6 +1830,39 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '</div><div class="bib-foot"></div></section>';
   }
 
+  /* From January 2027 a walk of 2 km or 20 min counts in the week, so it can be the last workout too.
+     Walk records go by the average pace of the walk (as in Dias com recorde): beating an earlier walk
+     at 1, 2, 3, 4, 5, 6, 8 or 10 km; the first walk at a distance is not a record. */
+  function walkRecs(w, walks){
+    var best = {}, out = [];
+    walks.slice().sort(function(p, q){ return p.d - q.d; }).forEach(function(x){
+      var pace = x.time / x.km;
+      WALK_REC_KM.forEach(function(k){
+        if (x.km + 1e-9 < k) return;
+        var t = pace * k;
+        if (x === w && best[k] != null && t < best[k] - 0.5) out.push(k + ' km');
+        if (best[k] == null || t < best[k]) best[k] = t;
+      });
+    });
+    return out;
+  }
+  function walkHero(w, walks){
+    var a = (lastActs || []).filter(function(x){ return String(x.id) === w.id; })[0];
+    var hr = a && a.summary && a.summary.avg_hr != null ? Math.round(a.summary.avg_hr) : null;
+    var recs = walkRecs(w, walks);
+    return '<section class="bib hero-card" aria-label="Último treino">' +
+      '<div class="band band-caminhada"><span>Última caminhada</span><span class="bd">' + fmtDate(w.d) + '</span></div>' +
+      '<div class="bib-body"><p class="bib-num">' + fmtKm(w.km) + '<span class="u">km</span></p>' +
+        '<div class="bib-stats">' +
+          '<div><span class="st-v">' + fmtTime(w.time) + '</span><span class="st-k">Tempo em movimento</span></div>' +
+          '<div><span class="st-v">' + fmtPace(w.time / w.km) + '</span><span class="st-k">Pace por km</span></div>' +
+          '<div><span class="st-v">' + (hr != null ? hr + '<small> bpm</small>' : '--') + '</span><span class="st-k">Batimentos médios</span></div>' +
+        '</div>' +
+        recBadge(recs.length, esc('Recorde de caminhada em ' + joinPt(recs)), ' de caminhada') +
+        '<p class="bib-note">Conta na semana e na Constância do Grupo.</p>' +
+      '</div><div class="bib-foot"></div></section>';
+  }
+
   /* Treadmill distance comes from the watch (arm swing), so a stretch inside a
      treadmill run is an estimate; the whole run (official) is not marked. */
   function isEstimate(e){ return e && e.s && e.s.env === 'esteira' && !e.official && !treadOk(e.s); }
@@ -2201,7 +2236,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var miss = WEEK_TARGET - st.thisWeek, seq = st.current + (st.current === 1 ? ' semana seguida' : ' semanas seguidas');
     // From January 2027 walks fill the dots too; say how many, since the month line below is runs only.
     var wkNow = weekStart(nowD()).getTime(), nW = weekWalks() ? groupWalks().filter(function(w){ return weekStart(w.d).getTime() === wkNow; }).length : 0;
-    var mix = nW ? (st.thisWeek - nW) + (st.thisWeek - nW === 1 ? ' corrida, ' : ' corridas, ') + nW + (nW === 1 ? ' caminhada. ' : ' caminhadas. ') : '';
+    var nR = st.thisWeek - nW;
+    var mix = nW ? (nR ? nR + (nR === 1 ? ' corrida, ' : ' corridas, ') : '') + nW + (nW === 1 ? ' caminhada. ' : ' caminhadas. ') : '';
     var wkSub = mix + (st.pausedNow ? 'Semana pausada: ' + esc(st.pausedNow)
       : miss <= 0 ? 'Semana garantida' + (st.current ? '. ' + cap1(seq) : '')
       : (miss === 1 ? 'Falta 1 treino' : 'Faltam ' + miss + ' treinos') + (st.current ? ' pra manter ' + seq : ' pra começar uma sequência'));
@@ -3849,7 +3885,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (view === 'dupla') return html + duplaTab();
 
     var all = analyze(state.sessions, 'tudo').list;
-    if (!all.length) {
+    var walks27 = view === 'inicio' && weekWalks() ? groupWalks() : [];
+    if (!all.length && !walks27.length) {
       var soon = { inicio: 'Aqui vão aparecer o seu último treino, a semana, as medalhas do mês e as metas de cada distância.',
         recordes: 'Aqui vão aparecer os seus melhores tempos em cada distância, na rua e na esteira.',
         evolucao: 'Aqui vão aparecer o resumo do mês, as suas provas, a tendência do pace, os km de cada semana e a lista de todos os treinos.',
@@ -3860,14 +3897,16 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (view === 'inicio') {
       var nr = racesSection(true);
       var last = all[all.length - 1];
-      var ae = analyze(state.sessions, last.env === 'esteira' ? 'esteira' : 'rua');
+      var lastW = walks27.slice().sort(function(p, q){ return p.d - q.d; }).pop() || null;
+      var ae = last ? analyze(state.sessions, last.env === 'esteira' ? 'esteira' : 'rua') : null;
+      var heroHtml = lastW && (!last || lastW.d > last.d) ? walkHero(lastW, walks27) : hero(last, ae.tables);
       // Next race and last workout side by side from 640px (06/12/2026); on phones, stacked as before.
       html += '<div class="ini-duo' + (nr ? '' : ' ini-one') + '">' + (nr ? '<div class="ini-r">' + nr + '</div>' : '') +
         (COACH ? '<button type="button" class="coach-card" data-coach-open><span class="cc-t"><b>Treino do dia</b><span class="cc-s">Treino de hoje, descanso e anotações</span></span><i aria-hidden="true">›</i></button>' : '') +
-        '<div class="ini-l"><div class="sec-hd"><h2>Último treino</h2><button type="button" class="linkbtn" data-goview="evolucao">Todos os treinos</button></div>' + hero(last, ae.tables) + '</div></div>';
+        '<div class="ini-l"><div class="sec-hd"><h2>Último treino</h2>' + (all.length ? '<button type="button" class="linkbtn" data-goview="evolucao">Todos os treinos</button>' : '') + '</div>' + heroHtml + '</div></div>';
       html += weekMonthPanel(all);
       html += weightCard();
-      html += metasSection();
+      if (all.length) html += metasSection();
       analyze(state.sessions, 'tudo');
       return html;
     }
