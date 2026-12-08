@@ -3716,7 +3716,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         '<strong>Constância (3):</strong> quantas das últimas 12 semanas tiveram 2 treinos ou mais. Vale corrida e caminhada de 2 km ou 20 minutos. Semana pausada fica de fora.',
         '<strong>Medalhas (3):</strong> a soma das medalhas do mês (bronze 1, prata 2, ouro 3, diamante 4). No placar, o km do mês soma corrida e caminhada de 2 km ou 20 minutos; em Conquistas a medalha de km continua só de corrida.',
         '<strong>Dias com recorde (1):</strong> em quantos dias do mês a pessoa bateu um recorde que já existia. Rua (com as provas), esteira e caminhada têm recordes separados. Na caminhada vale o pace médio da caminhada em 1, 2, 3, 4, 5, 6, 8 e 10 km.',
-        '<strong>Km no mês:</strong> aparece na tabela só pra comparar. Não vale ponto.',
+        '<strong>Km no mês:</strong> corrida e caminhada de 2 km ou 20 minutos. Aparece na tabela só pra comparar e não vale ponto.',
         'Até dezembro de 2026 os pesos eram 4, 3, 3, 2, 1, 1 e 1, e a caminhada não entrava. Os meses fechados ficam como estavam.'
       ] }] } : { t: 'Linhas e pontos', r: '7 linhas que valem de 4 a 1 ponto, mais o km do mês, que não pontua.', g: [{ li: [
         '<strong>Melhora recente nos 5 km (4 pontos):</strong> nos últimos 120 dias, o primeiro 5 km comparado com o melhor, na rua (treino ou prova). Com um 5 km só, fica 0%. Esteira não entra: quem só fez 5 km na esteira fica sem valor nessa linha.',
@@ -5520,6 +5520,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (L.id === 'recDays') Object.assign(x, { v: 12, get: function(s, ref){ return s.month === ref ? s.recDaysW : 0; } });
     return x;
   });
+  // Km no mês on the board (and its tie-break): with walks from January 2027.
+  function kmShown(s, ref){ return ref >= RULES_2027 && s.kmMonthW != null ? s.kmMonthW : s.kmMonth; }
   function linesFor(ref){ return ref && ref >= RULES_2027 ? SCORE_LINES_J : ref && ref >= REC_SPLIT_FROM ? SCORE_LINES_N : ref && ref >= LINES_FROM ? SCORE_LINES_M : SCORE_LINES; }
   // Short names for the line-by-line table.
   (function(){
@@ -5573,7 +5575,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var won = linesWon(people, ref);
     function keyOf(p){
       var s = p.s || {}, same = s.month === ref;
-      return [pts[p.id], s.ag != null ? s.ag : -1, won[p.id], same ? (s.kmMonth || 0) : 0, same ? (s.daysMonth || 0) : 0];
+      return [pts[p.id], s.ag != null ? s.ag : -1, won[p.id], same ? (kmShown(s, ref) || 0) : 0, same ? (s.daysMonth || 0) : 0];
     }
     function cmp(a, b){ var x = keyOf(a), y = keyOf(b); for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; }
     var order = people.slice().sort(cmp), pos = [];
@@ -6103,7 +6105,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     // Decided on 04/11/2026: km in the month is shown for everyone to see, but gives no points.
     rows += (compact ? '<tr class="mx-l mx-info"><td colspan="' + cols.length + '">Km no mês<small>não pontua</small></td></tr><tr class="mx-info">' : '<tr class="mx-info"><td>Km no mês<small>não pontua</small></td>') + cols.map(function(p){
       var s0 = p.s || {};
-      return '<td><span class="v">' + (s0.month === ref && s0.kmMonth != null ? fmtKmShort(Number(s0.kmMonth)) : '--') + '</span></td>';
+      return '<td><span class="v">' + (s0.month === ref && kmShown(s0, ref) != null ? fmtKmShort(Number(kmShown(s0, ref))) : '--') + '</span></td>';
     }).join('') + '</tr>';
     var matrix = '<article class="bib mxb"><div class="band band-ink"><span>Linha a linha</span><span class="bd">' + MON_FULL[new Date().getMonth()] + ', até agora</span></div><div class="bib-body"><table class="mx' + (compact ? ' mx-c' : '') + '"><thead><tr>' + (compact ? '' : '<th>Linha</th>') + cols.map(function(p){
         return '<th style="--pc:' + pcol[p.id] + '"><span></span>' + esc(shortNm(p)) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody>' +
