@@ -963,9 +963,14 @@ span.yr-c{cursor:default}
 .yr-c.tie{background:repeating-linear-gradient(135deg,#9AA3AD 0 4px,#C4CBD2 4px 8px);color:#15181C;border:0}
 .yr-c.cur{outline:2px dashed var(--bib-muted);outline-offset:-2px;background:transparent;color:var(--bib-muted)}
 .yr-ml{margin-top:4px;font-size:10px;color:var(--bib-muted);text-align:center}
+.yr-c .av-m{width:28px;height:28px;font-size:13px;border:2px solid rgba(11,15,20,.5);margin:0;pointer-events:none}
+.yr-fs{display:flex;justify-content:center}
+.yr-c .av-mt{width:22px;height:22px;font-size:11px}
+.yr-c .av-mt + .av-mt{margin-left:-7px}
+.t5k .av-t{width:34px;height:34px;font-size:15px;border-color:var(--pc);border-width:2px}
 .yr-rank{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 .t5k{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.t5k li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border-left:4px solid transparent}
+.t5k li{display:grid;grid-template-columns:30px 34px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border-left:4px solid transparent}
 .t5k li{border-left-color:var(--pc)}
 .t5k li.pb{background:var(--pcb)}
 .t5-cnt{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 0;font-size:13px;font-weight:700}
@@ -1339,7 +1344,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-09b';
+  var APP_VER = '2026-12-09c';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -6481,6 +6486,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     });
     if (!hasWin && Object.keys(hist).some(function(m){ return m.slice(0, 4) === String(+year - 1); })) { year = String(+year - 1); yFinal = true; }
     var yWins = {}, yPts = {}, chips = '', months = [];
+    // The winner's face on the month (12/2026): the tile keeps the person's colour around it.
+    var faceOf = function(id, cls){ var q = people.filter(function(p){ return String(p.id) === String(id); })[0]; return q ? avatarHtml(q, cls) : ''; };
     people.forEach(function(p){ yWins[p.id] = 0; yPts[p.id] = 0; });
     for (var mi = 1; mi <= 12; mi++) {
       var mk = year + '-' + pad2(mi), x = hist[mk];
@@ -6491,14 +6498,14 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       Object.keys(x).forEach(function(id){ if (yPts[id] != null) yPts[id] += x[id]; });
       if (wins.length === 1) {
         if (yWins[wins[0]] != null) yWins[wins[0]]++;
-        chips += '<button type="button" class="yr-c w" style="--pc:' + (pcol[wins[0]] || '#8A939D') + '" data-yr="' + mk + '" aria-label="' + MON_FULL[mi - 1] + ': ' + esc(nameOf[wins[0]] || 'Atleta') + '"></button>';
+        chips += '<button type="button" class="yr-c w" style="--pc:' + (pcol[wins[0]] || '#8A939D') + '" data-yr="' + mk + '" aria-label="' + MON_FULL[mi - 1] + ': ' + esc(nameOf[wins[0]] || 'Atleta') + '">' + faceOf(wins[0], 'av-m') + '</button>';
       } else {
         // A tied month is worth a fraction to each tied person (2 tied: 0,5 each), unless everyone
         // in the month tied. The month's own result stays what grouphist holds.
         if (wins.length && wins.length < Object.keys(x).length) wins.forEach(function(id){ if (yWins[id] != null) yWins[id] += 1 / wins.length; });
         var stops = wins.map(function(id, i){ return (pcol[id] || '#8A939D') + ' ' + (i * 100 / wins.length).toFixed(2) + '% ' + ((i + 1) * 100 / wins.length).toFixed(2) + '%'; }).join(',');
         chips += '<button type="button" class="yr-c tie"' + (wins.length > 1 ? ' style="background:linear-gradient(90deg,' + stops + ')"' : '') + ' data-yr="' + mk + '" aria-label="' + MON_FULL[mi - 1] + ': empate' +
-          (wins.length > 1 ? ' entre ' + esc(joinPt(wins.map(function(id){ return nameOf[id] || 'Atleta'; }))) : '') + '">' + (wins.length > 1 ? '' : '=') + '</button>';
+          (wins.length > 1 ? ' entre ' + esc(joinPt(wins.map(function(id){ return nameOf[id] || 'Atleta'; }))) : '') + '">' + (wins.length > 1 ? '<span class="yr-fs">' + wins.map(function(id){ return faceOf(id, 'av-m av-mt'); }).join('') + '</span>' : '=') + '</button>';
       }
     }
     /* Year (decided on 11/11/2026): months won (a tied month counts as a fraction), then points in the
@@ -6656,7 +6663,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       top.map(function(x, i){
         var c = pcol[Number(x.p.id)] || '#1F9E6E', pb = best[x.p.id] === x, d = parseIso(x.r.date);
         return '<li' + (pb ? ' class="pb"' : '') + ' style="--pc:' + c + ';--pcb:' + tint(c) + '"><span class="t5-r">' + (i + 1) + 'º</span>' +
-          '<span class="t5-n">' + esc(x.p.name) + '<span class="t5-s">' + esc(x.r.short) + ' ' + x.r.date.slice(0, 4) + ' · ' + fmtShort(d) + '</span></span>' +
+          avatarHtml(x.p, 'av-t') + '<span class="t5-n">' + esc(x.p.name) + '<span class="t5-s">' + esc(x.r.short) + (String(x.r.short).indexOf(x.r.date.slice(0, 4)) >= 0 ? '' : ' ' + x.r.date.slice(0, 4)) + ' · ' + fmtShort(d) + '</span></span>' +
           '<span class="t5-t">' + fmtOff(x.r.t) + '</span></li>';
       }).join('') + '</ol>' + t5Count(top, people, pcol) + '<p class="t5-note">Com fundo colorido, o melhor tempo de cada um. Não vale ponto.</p></div><div class="bib-foot"></div></article>';
   }
