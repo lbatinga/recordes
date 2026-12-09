@@ -73,3 +73,19 @@ test('app: aviso das regras novas aparece uma vez, só em janeiro e só pra quem
   c.ev(`db = true; SETTINGS = {}; group = [];`);
   assert.equal(c.ev('rules27Due()'), false, 'sem grupo, sem aviso');
 });
+
+test('quem só caminha: Início e Conquistas com caminhada já em dezembro; Recordes explica que é das corridas', () => {
+  const a = loadApp('2026-12-10T10:00:00');
+  a.setActivities([act({ start: '2026-12-07T07:00:00', type: 'Walk', name: 'Caminhada', km: 3, time: 2250 }),
+    act({ start: '2026-12-09T07:00:00', type: 'Walk', name: 'Caminhada', km: 2.4, time: 1900 })], { me: { id: 555, firstname: 'Jheffeson' } });
+  a.ev('view = "inicio"'); let h = a.ev('body()');
+  assert.match(h, /Última caminhada/); assert.match(h, /passa a contar na semana e na Constância do Grupo em janeiro de 2027/);
+  assert.match(h, /2 caminhadas fora da conta: caminhada passa a contar em janeiro/);
+  a.ev('view = "conquistas"'); h = a.ev('body()');
+  assert.match(h, /aria-label="Constância"/); assert.doesNotMatch(h, /Nenhum treino ainda/);
+  a.ev('view = "recordes"'); h = a.ev('body()');
+  assert.match(h, /Nenhuma corrida ainda/);
+  a.setNow('2027-01-08T10:00:00');
+  a.ev('view = "inicio"'); h = a.ev('body()');
+  assert.match(h, /Conta na semana e na Constância do Grupo\./);
+});

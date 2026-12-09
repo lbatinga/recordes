@@ -2235,10 +2235,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     for (var d = 0; d < WEEK_PLAN; d++) dots += '<span class="wk-dot' + (d < st.thisWeek ? ' on' : '') + (d >= WEEK_TARGET ? ' bonus' : '') + '"></span>';
     var miss = WEEK_TARGET - st.thisWeek, seq = st.current + (st.current === 1 ? ' semana seguida' : ' semanas seguidas');
     // From January 2027 walks fill the dots too; say how many, since the month line below is runs only.
-    var wkNow = weekStart(nowD()).getTime(), nW = groupWalks().filter(function(w){ return weekStart(w.d).getTime() === wkNow; }).length;
-    var nR = weekWalks() ? st.thisWeek - nW : st.thisWeek;
-    var mix = !nW ? '' : weekWalks() ? (nR ? nR + (nR === 1 ? ' corrida, ' : ' corridas, ') : '') + nW + (nW === 1 ? ' caminhada. ' : ' caminhadas. ')
-      : (nW === 1 ? '1 caminhada' : nW + ' caminhadas') + ' fora da conta: caminhada passa a contar em janeiro. ';
+    var mix = weekWalkMix(st);
     var wkSub = mix + (st.pausedNow ? 'Semana pausada: ' + esc(st.pausedNow)
       : miss <= 0 ? 'Semana garantida' + (st.current ? '. ' + cap1(seq) : '')
       : (miss === 1 ? 'Falta 1 treino' : 'Faltam ' + miss + ' treinos') + (st.current ? ' pra manter ' + seq : ' pra começar uma sequência'));
@@ -2956,7 +2953,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '<span class="ml-c" aria-hidden="true">›</span></button>';
   }
   function medalsSection(onlyNow){
-    if (!state.sessions || !state.sessions.length) return '';
+    if (!state.sessions || (!state.sessions.length && !groupWalks().length)) return '';
     var st = monthStats();
     var now = mkey(new Date());
     // current month
@@ -3027,12 +3024,15 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '<p class="ch-title">Constância</p>' +
       '<div class="ch-top"><span class="ch-num">' + st.current + '</span><span class="ch-txt">' + (st.current === 1 ? 'semana seguida' : 'semanas seguidas') + '</span></div>' +
       '<div class="wk-row"><span>Esta semana: ' + Math.min(st.thisWeek, 99) + (st.thisWeek === 1 ? ' treino' : ' treinos') + '</span><span class="wk-dots">' + dots + '</span></div>' +
+      (weekWalkMix(st) ? '<p class="ch-note">' + weekWalkMix(st).trim() + '</p>' : '') +
       (bestTxt ? '<p class="ch-note">' + bestTxt + '</p>' : '') +
       pauseBlock() +
       pushControl() +
       '</section>';
 
     html += medalsSection();
+    // Someone who only walks: Constância and Medalhas; the firsts are all about running.
+    if (!asc.length) return html;
 
     // 3. firsts, grouped in collapsible categories
     var longest = null;
@@ -3887,12 +3887,13 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
 
     var all = analyze(state.sessions, 'tudo').list;
     // Walks show on Início from now on (last workout, and people who only walk); they count in the week from January 2027.
-    var walks27 = view === 'inicio' ? groupWalks() : [];
+    var walks27 = view === 'inicio' || view === 'conquistas' ? groupWalks() : [];
     if (!all.length && !walks27.length) {
       var soon = { inicio: 'Aqui vão aparecer o seu último treino, a semana, as medalhas do mês e as metas de cada distância.',
         recordes: 'Aqui vão aparecer os seus melhores tempos em cada distância, na rua e na esteira.',
         evolucao: 'Aqui vão aparecer o resumo do mês, as suas provas, a tendência do pace, os km de cada semana e a lista de todos os treinos.',
         conquistas: 'Aqui vão aparecer o total de km, a constância, as medalhas de cada mês e as primeiras vezes.' };
+      if (groupWalks().length) return html + '<div class="msg"><strong>Nenhuma corrida ainda</strong>Esta aba é das corridas. Suas caminhadas aparecem no Início e em Conquistas.</div>';
       return html + '<div class="msg"><strong>Nenhum treino ainda</strong>' + (soon[view] || '') + ' Os treinos de corrida entram assim que chegam ao Strava.</div>';
     }
 
@@ -3914,7 +3915,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     }
 
     if (view === 'conquistas') {
-      return html + summaryPanel(all) + challengesSection(all);
+      return html + (all.length ? summaryPanel(all) : '') + challengesSection(all);
     }
 
     if (view === 'evolucao') html += evoTop(all);
@@ -5763,6 +5764,15 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   // the same rule as Constância on the board.
   function weekWalks(){ return mkey(nowD()) >= RULES_2027; }
   function withWeekWalks(list){ return weekWalks() ? list.concat(groupWalks()) : list; }
+  // What this week's count is made of, when there are walks: "1 corrida, 2 caminhadas." from January,
+  // "2 caminhadas fora da conta…" before it.
+  function weekWalkMix(st){
+    var wkNow = weekStart(nowD()).getTime(), nW = groupWalks().filter(function(w){ return weekStart(w.d).getTime() === wkNow; }).length;
+    if (!nW) return '';
+    if (!weekWalks()) return (nW === 1 ? '1 caminhada' : nW + ' caminhadas') + ' fora da conta: caminhada passa a contar em janeiro. ';
+    var nR = st.thisWeek - nW;
+    return (nR ? nR + (nR === 1 ? ' corrida, ' : ' corridas, ') : '') + nW + (nW === 1 ? ' caminhada. ' : ' caminhadas. ');
+  }
   function walkRecDays(walks, from){
     var best = {}, days = {};
     walks.slice().sort(function(p, q){ return p.d - q.d; }).forEach(function(w){
