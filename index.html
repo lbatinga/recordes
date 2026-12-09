@@ -566,8 +566,10 @@ details.sec[open] .sec-i::before{content:"−"}
 .mc2-h b{color:var(--ink);font-family:var(--font-num);font-weight:700;font-size:16px;white-space:nowrap}
 .mc2-track{position:relative;height:34px;margin:8px 26px 0 0;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 14px,var(--line) 14px 22px) center/100% 2px no-repeat,var(--surface-2);border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
 .mc2-run{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,transparent,rgba(212,245,60,.35));border-radius:4px 0 0 4px}
-.mc2-who{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px}
-.mc2-who svg{width:30px;height:30px;fill:var(--volt-txt);stroke:var(--volt-txt)}
+.mc2-who{position:absolute;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px}
+.mc2-who .av{width:36px;height:36px;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.mc2-who .av-walk{border-color:var(--caminhada)}
+.mc2-run{background:linear-gradient(90deg,transparent,rgba(212,245,60,.35))}
 .mc2-flag{position:absolute;right:-24px;top:-6px;width:18px;height:22px;background:conic-gradient(var(--ink) 0 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0) 0 0/9px 9px;border-left:2px solid var(--ink)}
 .mc2-n{display:flex;justify-content:space-between;margin:4px 26px 0 0;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .mc2-n b{color:var(--ink);font-family:var(--font-num);font-size:14px}
@@ -903,13 +905,17 @@ html,body{overscroll-behavior-y:contain}
 .av{width:44px;height:44px;border-radius:50%;background:var(--surface-2);border:2px solid var(--volt);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-family:var(--font-num);font-weight:800;font-size:20px;color:var(--ink);flex:0 0 auto}
 .av img{width:100%;height:100%;object-fit:cover}
 .fz{display:inline-block;margin-left:8px;vertical-align:middle;font-family:var(--font-num);font-weight:800;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--onfill);background:var(--volt);border-radius:5px;padding:1px 6px}
+.av-s{width:28px;height:28px;font-size:13px;border-width:1.5px;margin-right:8px;vertical-align:middle}
+.av-l{width:40px;height:40px;font-size:17px;margin-right:6px}
+.g-tog .g-tn{display:inline-flex;align-items:center}
+.yr-rank .fz{font-size:11px}
 .pod .av{width:40px;height:40px;margin:0 auto 4px;display:flex;border-color:rgba(11,15,20,.35)}
 .g-rank .g-r{font-family:var(--font-num-s);font-weight:800;font-size:28px}
 .g-rank .g-n{font-weight:800;font-size:18px}
 .g-rank .g-u{display:block;font-weight:500;font-size:12px;color:var(--bib-muted)}
 .yr{margin-top:14px}
 .yr .bib-body{padding-bottom:14px}
-.yr-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:2px 0 8px}
+.yr-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:2px 0 8px}
 .yr-top .cr{font-size:24px}
 .yr-top b{font-family:var(--font-num-s);font-size:26px;font-weight:800}
 .yr-n{color:var(--bib-muted);font-size:13px}
@@ -934,7 +940,8 @@ span.yr-c{cursor:default}
 .t5k .t5-s{display:block;font-weight:500;font-size:12px;color:var(--bib-muted)}
 .t5k .t5-t{font-family:var(--font-num-s);font-weight:800;font-size:16px;white-space:nowrap}
 .t5-note{margin:10px 0 0;font-size:12px;color:var(--bib-muted)}
-.yr-rank li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;font-weight:700}
+.yr-rank li{display:grid;grid-template-columns:14px 28px 1fr auto;align-items:center;gap:8px;font-weight:700}
+.yr-rank .av-s{margin-right:0}
 .yr-rank i{width:12px;height:12px;border-radius:50%;background:var(--pc);display:block}
 .yr-rank .n{font-weight:500;color:var(--bib-muted);font-size:13px;text-align:right}
 .yr-det{margin:10px 0 0;color:var(--bib-muted);font-size:13px}
@@ -3334,22 +3341,20 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   }
   /* Rumo ao próximo marco (visual 2026-12): the lifetime km milestones as a running track, one lane for
      runs and one for walks (2 km or 20 min), each with its own milestones. Walks never add to the run total. */
-  var ICON_RUNNER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2.2"/><path d="M13.5 7.5l-3 4 3 2.5-1.5 5.5M10.5 11.5L7 10l-2.5 3M13 10l3 2.5 3-1M12 14l-4 3.5-3.5-.5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var ICON_WALKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2.2"/><path d="M12.5 7.5l-1 6 2 3 1 4.5M11.5 13.5L9 20.5M12 9l-3 3M12.5 9l3 2.5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function marcoLane(lbl, mk, icon){
     if (!mk.next) return '<div class="mc2-lane"><p class="mc2-h"><span>' + lbl + '</span><b>' + fmtKm(mk.cum) + ' km · todos os marcos</b></p></div>';
     var pct = Math.max(0, Math.min(100, mk.pct));
     return '<div class="mc2-lane"><p class="mc2-h"><span>' + lbl + ' · rumo aos ' + mk.next + ' km</span><b>faltam ' + fmtKm(mk.next - mk.cum) + ' km</b></p>' +
       '<div class="mc2-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '" aria-label="' + lbl + ': ' + fmtKm(mk.cum) + ' de ' + mk.next + ' km">' +
-        '<i class="mc2-run" style="width:' + pct.toFixed(1) + '%"></i><span class="mc2-who" style="left:' + pct.toFixed(1) + '%">' + icon + '</span><span class="mc2-flag" aria-hidden="true"></span></div>' +
+        '<i class="mc2-run" style="width:' + pct.toFixed(1) + '%"></i><span class="mc2-who" style="left:' + pct.toFixed(1) + '%">' + avatarHtml({ pic: me && me.profile, name: (me && me.firstname) || '', nick: NICK }, icon) + '</span><span class="mc2-flag" aria-hidden="true"></span></div>' +
       '<p class="mc2-n"><span>' + (mk.hits.length ? mk.hits[mk.hits.length - 1].km : 0) + ' km</span><b>' + fmtKm(mk.cum) + ' km</b><span>' + mk.next + ' km</span></p></div>';
   }
   function marcosCard(list){
     var walks = groupWalks().map(function(w){ return { date: isoOf(w.d), d: w.d, km: w.km }; });
     if (!list.length && !walks.length) return '';
     return '<section class="panel marco" aria-label="Rumo ao próximo marco"><p class="k-tag">Rumo ao próximo marco</p>' +
-      (list.length ? marcoLane('Corrida', kmMarks(list), ICON_RUNNER) : '') +
-      (walks.length ? marcoLane('Caminhada', kmMarks(walks), ICON_WALKER) : '') + '</section>';
+      (list.length ? marcoLane('Corrida', kmMarks(list), 'av-run') : '') +
+      (walks.length ? marcoLane('Caminhada', kmMarks(walks), 'av-walk') : '') + '</section>';
   }
   function summaryPanel(list){
     var ne = 0, nr = 0, np = 0, ke = 0, kr = 0, kp = 0, tt = 0, first = null;
@@ -6463,15 +6468,15 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     });
     var yearCard = '';
     if (lead && yWins[lead.id] > 0) {
-      yearCard = '<article class="bib yr"><div class="band band-ink"><span>' + year + '</span><span class="bd">' + (yFinal ? 'final' : 'até agora') + '</span></div><div class="bib-body">' +
+      yearCard = '<article class="bib yr"><div class="band band-ink"><span>Temporada ' + year + '</span><span class="bd">' + (yFinal ? 'final' : 'até agora') + '</span></div><div class="bib-body">' +
         (topTie.length > 1
           ? '<div class="yr-top"><b>Empate no ano</b><span class="yr-n">' + esc(joinPt(topTie.map(function(p){ return p.name; }))) + '</span></div>'
-          : '<div class="yr-top"><span class="cr" aria-hidden="true">🏆</span><b>' + esc(lead.name) + '</b><span class="yr-n">' + fmtWins(yWins[lead.id]) + (near(yWins[lead.id], 1) ? ' mês vencido' : ' meses vencidos') + '</span></div>') +
+          : '<div class="yr-top">' + avatarHtml(lead, 'av-l') + '<span class="cr" aria-hidden="true">🏆</span><b>' + esc(lead.name) + '</b><span class="yr-n">' + fmtWins(yWins[lead.id]) + (near(yWins[lead.id], 1) ? ' mês vencido' : ' meses vencidos') + '</span></div>') +
         '<div class="yr-cal"><div class="yr-strip">' + chips + '</div>' +
         '<div class="yr-ml">' + MON.map(function(m){ return '<span>' + m + '</span>'; }).join('') + '</div></div>' +
         '<ol class="yr-rank">' + yOrder.map(function(p){
           var since = GROUP_SINCE[String(p.id)], w = yWins[p.id];
-          return '<li style="--pc:' + pcol[p.id] + '"><i></i><span>' + esc(p.name) + '</span><span class="n">' + fmtWins(w) + monthsWord(w) +
+          return '<li style="--pc:' + pcol[p.id] + '"><i></i>' + avatarHtml(p, 'av-s') + '<span>' + esc(p.name) + faseChip(p) + '</span><span class="n">' + fmtWins(w) + monthsWord(w) +
             (since && since.slice(0, 4) === year ? ' · entrou em ' + MON_FULL[+since.slice(5, 7) - 1] : '') + '</span></li>';
         }).join('') + '</ol>' + yTieNote() +
         '<p class="yr-det" id="yr-det" data-det=\'' + esc(JSON.stringify(monthDet)) + '\'>' + (ties.length ? joinPt(ties.map(function(mk){ return MON_FULL[+mk.slice(5) - 1]; })).replace(/^./, function(c){ return c.toUpperCase(); }) + (ties.length === 1 ? ' empatou. ' : ' empataram. ') : '') + 'Toque num mês pra ver o placar dele.</p>' +
@@ -6521,7 +6526,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         '</tbody></table></div><div class="bib-foot"></div></article>';
     }
     var together = '<div class="panel duo-together"><p class="ch-title">Treinos juntos, últimos 4 meses</p>' + group.map(function(g){
-      return '<div class="g-tog"><span>' + esc(g.firstname || 'Atleta') + '</span><span class="v">' + togetherCount(mine.runs, (g.summary || {}).runs, (me && me.firstname) || '', g.firstname || '') + '</span></div>';
+      return '<div class="g-tog"><span class="g-tn">' + avatarHtml({ pic: g.profile, name: g.firstname, nick: g.nick }, 'av-s') + esc(g.firstname || 'Atleta') + '</span><span class="v">' + togetherCount(mine.runs, (g.summary || {}).runs, (me && me.firstname) || '', g.firstname || '') + '</span></div>';
     }).join('') + '</div>';
     var pr = {};
     people.forEach(function(p){ (p.s.pastRaces || []).forEach(function(r){ (pr[r.date] = pr[r.date] || []).push({ p: p, r: r }); }); });
