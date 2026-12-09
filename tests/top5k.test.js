@@ -16,7 +16,7 @@ function rows(extraLuc = []) {
     { id: 198345941, name: 'Lidiane', s: { pastRaces: LID } },
     { id: 2042337709, name: 'Luiz', s: { pastRaces: LUIZ } }];
   const h = app.ev('top5k(' + JSON.stringify(people) + ', personColors(' + JSON.stringify(people) + '))');
-  return [...h.matchAll(/<li( class="pb")? style="[^"]*">(.*?)<\/li>/g)].map((m) => ({ pb: !!m[1], txt: m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }));
+  return [...h.matchAll(/<li( class="pb")? style="[^"]*">(.*?)<\/li>/g)].map((m) => ({ pb: !!m[1], txt: m[2].replace(/<span class="av[^"]*"[^>]*>.*?<\/span>/g, "").replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }));
 }
 
 test('só provas oficiais de 5 km, do mais rápido ao mais lento, com ano no nome', () => {
@@ -49,4 +49,17 @@ test('passa de 10: o mais lento sai', () => {
   assert.equal(r.length, 10);
   assert.ok(!r.some((x) => /Movimento Rosa/.test(x.txt)));
   assert.match(r[1].txt, /Lucas Corrida A/); assert.ok(r[1].pb);
+});
+
+test('nome que já traz o ano não repete (era "Night Run 2026 2026")', () => {
+  const r = rows([pr('2026-12-06', 'Night Run 2026', 2400)]);
+  assert.match(r[0].txt, /^1º Lucas Night Run 2026 · 06\/12 /);
+  assert.ok(!r.some((x) => /2026 2026/.test(x.txt)));
+});
+
+test('foto de cada um ao lado do nome', () => {
+  const app = loadApp('2026-12-02T18:00:00');
+  const people = [{ id: 3938024, name: 'Lucas', pic: 'https://x.test/l.jpg', s: { pastRaces: LUC } }];
+  const h = app.ev('top5k(' + JSON.stringify(people) + ', personColors(' + JSON.stringify(people) + '))');
+  assert.match(h, /<span class="av av-t"[^>]*><img src="https:\/\/x.test\/l.jpg"/);
 });
