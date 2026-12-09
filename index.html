@@ -560,6 +560,17 @@ details.sec[open] .sec-i::before{content:"−"}
 .ln-m .k-num{font-size:34px}
 .lanes .wm-btn{margin-top:12px}
 .lanes .ln-go{display:block;margin-top:12px;background:none;border:0;padding:0;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.marco{padding:12px 14px;margin:12px 0}
+.mc2-lane{margin-top:12px}
+.mc2-h{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:14px;color:var(--muted)}
+.mc2-h b{color:var(--ink);font-family:var(--font-num);font-weight:700;font-size:16px;white-space:nowrap}
+.mc2-track{position:relative;height:34px;margin:8px 26px 0 0;border-radius:4px;background:repeating-linear-gradient(90deg,transparent 0 14px,var(--line) 14px 22px) center/100% 2px no-repeat,var(--surface-2);border-top:2px solid var(--line);border-bottom:2px solid var(--line)}
+.mc2-run{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,transparent,rgba(212,245,60,.35));border-radius:4px 0 0 4px}
+.mc2-who{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px}
+.mc2-who svg{width:30px;height:30px;fill:var(--volt-txt);stroke:var(--volt-txt)}
+.mc2-flag{position:absolute;right:-24px;top:-6px;width:18px;height:22px;background:conic-gradient(var(--ink) 0 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0) 0 0/9px 9px;border-left:2px solid var(--ink)}
+.mc2-n{display:flex;justify-content:space-between;margin:4px 26px 0 0;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mc2-n b{color:var(--ink);font-family:var(--font-num);font-size:14px}
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-top:10px}
 .pod div{flex:1;max-width:110px;border-radius:8px 8px 0 0;text-align:center;padding:8px 4px 6px;font-family:var(--font-num);font-weight:700;font-size:16px;color:var(--onfill)}
 .pod b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.05}
@@ -3321,6 +3332,25 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var next = KM_MARKS[mi], prev = mi ? KM_MARKS[mi - 1] : 0;
     return { cum: cum, hits: hits, next: next, pct: next ? Math.max(0, Math.min(100, (cum - prev) / (next - prev) * 100)) : 100 };
   }
+  /* Rumo ao próximo marco (visual 2026-12): the lifetime km milestones as a running track, one lane for
+     runs and one for walks (2 km or 20 min), each with its own milestones. Walks never add to the run total. */
+  var ICON_RUNNER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="2.2"/><path d="M13.5 7.5l-3 4 3 2.5-1.5 5.5M10.5 11.5L7 10l-2.5 3M13 10l3 2.5 3-1M12 14l-4 3.5-3.5-.5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICON_WALKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2.2"/><path d="M12.5 7.5l-1 6 2 3 1 4.5M11.5 13.5L9 20.5M12 9l-3 3M12.5 9l3 2.5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function marcoLane(lbl, mk, icon){
+    if (!mk.next) return '<div class="mc2-lane"><p class="mc2-h"><span>' + lbl + '</span><b>' + fmtKm(mk.cum) + ' km · todos os marcos</b></p></div>';
+    var pct = Math.max(0, Math.min(100, mk.pct));
+    return '<div class="mc2-lane"><p class="mc2-h"><span>' + lbl + ' · rumo aos ' + mk.next + ' km</span><b>faltam ' + fmtKm(mk.next - mk.cum) + ' km</b></p>' +
+      '<div class="mc2-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '" aria-label="' + lbl + ': ' + fmtKm(mk.cum) + ' de ' + mk.next + ' km">' +
+        '<i class="mc2-run" style="width:' + pct.toFixed(1) + '%"></i><span class="mc2-who" style="left:' + pct.toFixed(1) + '%">' + icon + '</span><span class="mc2-flag" aria-hidden="true"></span></div>' +
+      '<p class="mc2-n"><span>' + (mk.hits.length ? mk.hits[mk.hits.length - 1].km : 0) + ' km</span><b>' + fmtKm(mk.cum) + ' km</b><span>' + mk.next + ' km</span></p></div>';
+  }
+  function marcosCard(list){
+    var walks = groupWalks().map(function(w){ return { date: isoOf(w.d), d: w.d, km: w.km }; });
+    if (!list.length && !walks.length) return '';
+    return '<section class="panel marco" aria-label="Rumo ao próximo marco"><p class="k-tag">Rumo ao próximo marco</p>' +
+      (list.length ? marcoLane('Corrida', kmMarks(list), ICON_RUNNER) : '') +
+      (walks.length ? marcoLane('Caminhada', kmMarks(walks), ICON_WALKER) : '') + '</section>';
+  }
   function summaryPanel(list){
     var ne = 0, nr = 0, np = 0, ke = 0, kr = 0, kp = 0, tt = 0, first = null;
     list.forEach(function(s){
@@ -3335,14 +3365,13 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '<div class="bib-body">' +
         '<p class="bib-num">' + fmtKm(ke + kr + kp) + '<span class="u">km</span></p>' +
         '<p class="bib-sub env-split"><span><span class="o o-r"></span>' + fmtKm(kr) + ' km na rua</span><span><span class="o o-p"></span>' + fmtKm(kp) + ' km em prova</span><span><span class="o o-e"></span>' + fmtKm(ke) + ' km na esteira</span></p>' +
-        (mk.next ? '<div class="ch-bar sum-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(mk.pct) + '"><span style="width:' + mk.pct.toFixed(1) + '%"></span></div>' +
-          '<p class="bib-note">Faltam ' + fmtKm(mk.next - mk.cum) + ' km pros ' + mk.next + ' km</p>' : '') +
+
         '<div class="bib-stats two">' +
           '<div><span class="st-v">' + list.length + '</span><span class="st-k">Treinos: <span class="o o-r"></span>' + nr + ' <span class="o o-p"></span>' + np + ' <span class="o o-e"></span>' + ne + '</span></div>' +
           '<div><span class="st-v">' + weeks + '</span><span class="st-k">Semanas</span></div>' +
           '<div class="wide"><span class="st-v">' + fmtTime(tt) + '</span><span class="st-k">Em movimento, somando tudo</span></div>' +
         '</div>' +
-      '</div><div class="bib-foot"></div></section>' +
+      '</div><div class="bib-foot"></div></section>' + marcosCard(list) +
       (mk.hits.length ? '<table class="tbl ch-tbl"><thead><tr><th>Marco de km</th><th class="num">Quando</th></tr></thead><tbody>' + mk.hits.slice().reverse().map(function(x){
         return '<tr><td><span class="t-lbl"><span class="o ' + origCls(x.s) + '"></span>' + x.km + ' km</span></td><td class="t-when">' + fmtDate(x.d) + '</td></tr>';
       }).join('') + '</tbody></table>' : '');
@@ -4081,7 +4110,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     }
 
     if (view === 'conquistas') {
-      return html + (all.length ? summaryPanel(all) : '') + challengesSection(all);
+      return html + (all.length ? summaryPanel(all) : marcosCard(all)) + challengesSection(all);
     }
 
     if (view === 'evolucao') html += evoTop(all);
