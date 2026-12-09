@@ -410,7 +410,16 @@ details.sec[open] .sec-i::before{content:"−"}
 .t-best{font-size:13px;color:var(--muted);font-weight:600;text-align:right}
 .t-rk{width:2.6em;color:var(--muted);font-size:14px}
 .t-rk span{display:inline-grid;place-items:center;min-width:2em;height:1.6em;border-radius:999px}
-.eff-tbl tbody tr:first-child .t-rk span{background:var(--ink);color:var(--bg);font-weight:700}
+.eff-tbl tbody tr:first-child .t-rk span{background:#EDBE4C;color:#15181C;font-weight:800}
+.eff-tbl tbody tr:nth-child(2) .t-rk span{background:#C3CAD2;color:#15181C;font-weight:800}
+.eff-tbl tbody tr:nth-child(3) .t-rk span{background:#C9783A;color:#15181C;font-weight:800}
+.rwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:4px 0 14px}
+.rw{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 10px 9px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;cursor:pointer;position:relative;overflow:hidden}
+.rw:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#EDBE4C}
+.rw-d{font-family:var(--font-num);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.rw-t{font-family:var(--font-num);font-weight:800;font-size:22px;line-height:1.05;font-variant-numeric:tabular-nums}
+.rw-w{font-size:12px;color:var(--muted)}
+.rw.on{border-color:var(--volt);box-shadow:0 0 0 2px rgba(212,245,60,.25)}
 .t-time{font-family:var(--font-num-s);font-weight:800;font-size:21px;color:var(--ink);white-space:nowrap}
 .eff-tbl tbody tr:first-child .t-time{font-size:24px}
 .t-when{font-size:13px;color:var(--muted);line-height:1.3}
@@ -2066,10 +2075,15 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       return html;
     }
     var cur = ds.filter(function(D){ return D.k === effDist; })[0] || ds[0];
-    html += '<label class="sel-wrap"><span class="sel-lbl">Distância</span><span class="sel-box"><select id="eff-sel" class="sel">' + ds.map(function(D){
-        return '<option value="' + D.k + '"' + (D === cur ? ' selected' : '') + '>' + D.label + '</option>';
-      }).join('') + '</select></span></label>' +
-      effortBlock(cur, a.tables[cur.k].slice(0, 5), latest) +
+    /* Parede de recordes (visual 2026-12): every distance's record as a gold tile; tap picks the distance. */
+    html += '<div class="rwall" role="list">' + ds.map(function(D){
+      var b = a.tables[D.k][0];
+      return '<button type="button" role="listitem" class="rw' + (D === cur ? ' on' : '') + '" data-eff-pick="' + D.k + '" aria-pressed="' + (D === cur) + '">' +
+        '<span class="rw-d">' + D.label + '</span><span class="rw-t">' + (isEstimate(b) ? '≈' : '') + (b.official ? fmtOff(b.t) : fmtTime(b.t)) + '</span>' +
+        '<span class="rw-w">' + fmtShort(b.s.d) + '</span></button>';
+    }).join('') + '</div>';
+    // The wall above picks the distance (it took the place of the old select).
+    html += effortBlock(cur, a.tables[cur.k].slice(0, 5), latest) +
       '<div class="legend legend-inline"><span class="lg-r">Rua</span><span class="lg-e">Esteira</span><span class="lg-p">Prova</span>' +
       (a.tables[cur.k].slice(0, 5).some(isEstimate) ? '<span class="lg-n">≈ estimativa</span>' : '') + '</div>';
     return html;
@@ -4876,6 +4890,13 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     try { localStorage.setItem('recordes-effdist', effDist); } catch(e) {}
     render();
     var s2 = $('#eff-sel'); if (s2) s2.focus();
+  });
+  $('#panel').addEventListener('click', function(ev){
+    var ep = ev.target.closest && ev.target.closest('[data-eff-pick]');
+    if (!ep) return;
+    effDist = ep.getAttribute('data-eff-pick');
+    try { localStorage.setItem('recordes-effdist', effDist); } catch(e) {}
+    render();
   });
   $('#panel').addEventListener('click', function(ev){
     var envb = ev.target.closest && ev.target.closest('[data-env]');
