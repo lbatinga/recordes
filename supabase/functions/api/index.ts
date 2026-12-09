@@ -859,7 +859,7 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
     const [theirs, sums, aths] = await Promise.all([
       sb.from('docs').select('athlete_id, data').in('athlete_id', want).eq('col', 'config').eq('id', 'partner'),
       sb.from('docs').select('athlete_id, data, updated_at').in('athlete_id', want).eq('col', 'config').eq('id', 'summary'),
-      sb.from('athletes').select('athlete_id, firstname, lastname').in('athlete_id', want),
+      sb.from('athletes').select('athlete_id, firstname, lastname, profile').in('athlete_id', want),
     ]);
     const lives = await sb.from('docs').select('athlete_id, data').in('athlete_id', want).eq('col', 'config').eq('id', 'live');
     // Upcoming races straight from config/races, so a race added for someone shows up for the
@@ -886,7 +886,8 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
       const lv = (lives.data ?? []).find((r) => Number(r.athlete_id) === pid);
       const m = mergeLive(sm?.data ?? null, lv?.data ?? null);
       const rc = (racesQ.data ?? []).find((r) => Number(r.athlete_id) === pid);
-      return { id: pid, firstname: at?.firstname ?? null, lastname: at?.lastname ?? null, nick: nickOf(pid), summary: m.summary, updated_at: sm?.updated_at ?? null, live_at: m.live_at,
+      // profile: the Strava photo, for the group's faces (visual 2026-12).
+      return { id: pid, firstname: at?.firstname ?? null, lastname: at?.lastname ?? null, profile: at?.profile ?? null, nick: nickOf(pid), summary: m.summary, updated_at: sm?.updated_at ?? null, live_at: m.live_at,
         races: rc ? upcoming(rc.data) : null };
     });
     return json(req, { partner: group[0] ?? null, group });
