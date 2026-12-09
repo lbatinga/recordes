@@ -51,6 +51,9 @@ window.va = window.va || function(){ (window.vaq = window.vaq || []).push(argume
   --laranja:#FF6B35;
   --laranja-txt:#C2410C;
   --onfill:#0B0F14;
+  /* inside the bib (paper in light, asphalt card in dark) */
+  --bib-surface:#F3F5F7; --bib-surface-2:#E7EBEF; --bib-split:#E9EDF1; --bib-zebra:rgba(21,24,28,.03);
+  --bib-rec:#C62821; --bib-ok:#0B6B47; --bib-prova-txt:#C2410C; --bib-focus:#2B4BD8; --bib-esteira-txt:#8A6400; --bib-rua-txt:#0B7A76;
   --rec:#C62821;
   --rec-bib:#D92D27;
   --ok:#0B6B47;
@@ -75,6 +78,8 @@ window.va = window.va || function(){ (window.vaq = window.vaq || []).push(argume
     --rua:#2EC4D6; --esteira:#FFB224; --prova:#FF6B35; --caminhada:#6EE7B7;
     --rec:#FF6A62; --ok:#3FCB8B; --focus:#D4F53C; --band-ink:#2A3440; --prova-txt:#FF8A5C; --surface-2:#1C242D; --zebra:rgba(255,255,255,.035);
     --volt-txt:#D4F53C; --laranja-txt:#FF8A5C;
+    --bib-surface:#1C242D; --bib-surface-2:#232C36; --bib-split:#263039; --bib-zebra:rgba(255,255,255,.035);
+    --bib-rec:#FF6A62; --bib-ok:#3FCB8B; --bib-prova-txt:#FF8A5C; --bib-focus:#D4F53C; --bib-esteira-txt:#FFB224; --bib-rua-txt:#2EC4D6;
     --shadow:0 12px 28px -14px rgba(0,0,0,.85);
     color-scheme:dark;
   }
@@ -85,6 +90,8 @@ window.va = window.va || function(){ (window.vaq = window.vaq || []).push(argume
   --rua:#2EC4D6; --esteira:#FFB224; --prova:#FF6B35; --caminhada:#6EE7B7;
   --rec:#FF6A62; --ok:#3FCB8B; --focus:#D4F53C; --band-ink:#2A3440; --prova-txt:#FF8A5C; --surface-2:#1C242D; --zebra:rgba(255,255,255,.035);
   --volt-txt:#D4F53C; --laranja-txt:#FF8A5C;
+  --bib-surface:#1C242D; --bib-surface-2:#232C36; --bib-split:#263039; --bib-zebra:rgba(255,255,255,.035);
+  --bib-rec:#FF6A62; --bib-ok:#3FCB8B; --bib-prova-txt:#FF8A5C; --bib-focus:#D4F53C; --bib-esteira-txt:#FFB224; --bib-rua-txt:#2EC4D6;
   --shadow:0 12px 28px -14px rgba(0,0,0,.85);
   color-scheme:dark;
 }
@@ -557,7 +564,7 @@ details.sec[open] .sec-i::before{content:"−"}
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-top:10px}
 .pod div{flex:1;max-width:110px;border-radius:8px 8px 0 0;text-align:center;padding:8px 4px 6px;font-family:var(--font-num);font-weight:700;font-size:16px;color:var(--onfill)}
 .pod b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.05}
-.pod .p1{background:#EDBE4C;min-height:100px}.pod .p2{background:#C3CAD2;min-height:80px}.pod .p3{background:#C9783A;min-height:66px}
+.pod .p1{background:#EDBE4C;min-height:150px}.pod .p2{background:#C3CAD2;min-height:128px}.pod .p3{background:#C9783A;min-height:114px}
 .podw{padding:12px 14px;display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
 
 .chart{padding:10px 8px 6px}
@@ -685,8 +692,8 @@ details.sec[open] .sec-i::before{content:"−"}
 .rc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:14px 0 0}
 .rc-grid dt{font-size:13px;color:var(--bib-muted)}
 .rc-grid dd{margin:2px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
-.bib .tbl{background:#F3F5F7;border-color:var(--bib-line);color:var(--bib-ink);margin-top:14px}
-.bib .tbl thead th{background:#E7EBEF;color:var(--bib-muted)}
+.bib .tbl{background:var(--bib-surface);border-color:var(--bib-line);color:var(--bib-ink);margin-top:14px}
+.bib .tbl thead th{background:var(--bib-surface-2);color:var(--bib-muted)}
 .bib .tbl tbody td{border-top-color:var(--bib-line)}
 .bib .tbl tbody tr:nth-child(even){background:rgba(21,24,28,.03)}
 .bib .t-lbl,.bib .t-val{color:var(--bib-ink)}
@@ -707,7 +714,7 @@ details.sec[open] .sec-i::before{content:"−"}
 .sp-tag{font-size:12px;font-weight:700;color:var(--bib-muted);white-space:nowrap}
 .sp-tag.fast{color:var(--prova)}
 .sp-tag.neg{color:#12855A}
-.split-tbl tr.sp-half td{border-top:2px solid var(--bib-line);background:#E9EDF1}
+.split-tbl tr.sp-half td{border-top:2px solid var(--bib-line);background:var(--bib-split)}
 .split-tbl tr.sp-half + tr.sp-half td{border-top:1px solid var(--bib-line)}
 .sp-neg{color:#0B6B47;font-weight:700;font-size:13px}
 .sp-pos{color:var(--bib-muted);font-weight:700;font-size:13px}
@@ -882,7 +889,11 @@ html,body{overscroll-behavior-y:contain}
 .duo-together{margin-top:16px;padding:14px 16px}
 .duo-next{margin-bottom:16px}
 .g-rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.g-rank li{display:grid;grid-template-columns:44px 1fr auto;align-items:baseline;gap:8px}
+.g-rank li{display:grid;grid-template-columns:40px 44px 1fr auto;align-items:center;gap:8px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--surface-2);border:2px solid var(--volt);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;font-family:var(--font-num);font-weight:800;font-size:20px;color:var(--ink);flex:0 0 auto}
+.av img{width:100%;height:100%;object-fit:cover}
+.fz{display:inline-block;margin-left:8px;vertical-align:middle;font-family:var(--font-num);font-weight:800;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--onfill);background:var(--volt);border-radius:5px;padding:1px 6px}
+.pod .av{width:40px;height:40px;margin:0 auto 4px;display:flex;border-color:rgba(11,15,20,.35)}
 .g-rank .g-r{font-family:var(--font-num-s);font-weight:800;font-size:28px}
 .g-rank .g-n{font-weight:800;font-size:18px}
 .g-rank .g-u{display:block;font-weight:500;font-size:12px;color:var(--bib-muted)}
@@ -920,7 +931,7 @@ span.yr-c{cursor:default}
 .yr-det b{display:block;color:var(--bib-ink,#15181C);font-size:14px;margin-bottom:2px}
 .yr-dr{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--bib-line);font-size:14px;color:var(--bib-ink,#15181C)}
 .mxb .bib-body{padding:12px 12px 0}
-.mxb .mx{--surface:#F3F5F7;--surface-2:#E7EBEF;--line:var(--bib-line);--ink:var(--bib-ink);--muted:var(--bib-muted);--ok:#13804B;margin-top:4px}
+.mxb .mx{--surface:var(--bib-surface);--surface-2:var(--bib-surface-2);--line:var(--bib-line);--ink:var(--bib-ink);--muted:var(--bib-muted);--ok:var(--bib-ok);margin-top:4px}
 .mxb .fine{color:var(--bib-muted);font-size:13px;margin:8px 0 0}
 .mx{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums;table-layout:fixed}
 .mx th,.mx td{padding:8px 3px;text-align:right;vertical-align:top;border-top:1px solid var(--line)}
@@ -994,8 +1005,8 @@ span.yr-c{cursor:default}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--link:#EEF0F2;--esteira-txt:#F2B300;--rua-txt:#26B5AF}}
 :root[data-theme="dark"]{--link:#EEF0F2;--esteira-txt:#F2B300;--rua-txt:#26B5AF}
 /* The bib is paper: always light inside, in both themes (fixes light-blue links and grey units on white). */
-.bib:not(.upcoming){--ink:#15181C;--muted:#5E6772;--line:#E2E6EA;--link:#15181C;--surface:#F3F5F7;--surface-2:#E7EBEF;--zebra:rgba(21,24,28,.03);
-  --rec:#C62821;--ok:#0B6B47;--prova-txt:#2B4BD8;--focus:#2B4BD8;--esteira-txt:#8A6400;--rua-txt:#0B7A76}
+.bib:not(.upcoming){--ink:var(--bib-ink);--muted:var(--bib-muted);--line:var(--bib-line);--link:var(--bib-ink);--surface:var(--bib-surface);--surface-2:var(--bib-surface-2);--zebra:var(--bib-zebra);
+  --rec:var(--bib-rec);--ok:var(--bib-ok);--prova-txt:var(--bib-prova-txt);--focus:var(--bib-focus);--esteira-txt:var(--bib-esteira-txt);--rua-txt:var(--bib-rua-txt)}
 
 /* header: screen name + one menu */
 h1{font-size:clamp(32px,9.5vw,42px)}
@@ -1941,6 +1952,13 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '<div class="xpbar"><b style="width:' + pct.toFixed(1) + '%"></b></div>' +
       '<p class="lv-hint">' + hint + '<button type="button" data-help-topic="xp">Como ganha XP</button></p></div></section>';
   }
+  /* Group faces (visual 2026-12): the Strava photo, or the initial when there's none; the Fase each phone
+     publishes in its summary (older apps don't, so no chip). */
+  function avatarHtml(p, cls){
+    var pic = p && /^https:\/\//.test(p.pic || '') && !/avatar\/athlete/.test(p.pic) ? '<img src="' + esc(p.pic) + '" alt="" loading="lazy">' : esc(String((p && (p.nick || p.name)) || '?').charAt(0).toUpperCase());
+    return '<span class="av' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + pic + '</span>';
+  }
+  function faseChip(p){ var f = p && p.s && Number(p.s.fase); return f > 0 ? '<span class="fz">Fase ' + f + '</span>' : ''; }
   function fmtInt(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
   /* From January 2027 a walk of 2 km or 20 min counts in the week, so it can be the last workout too.
@@ -2402,8 +2420,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   function podiumCard(){
     if (!partnerLoaded || !group.length || !state.sessions || !allAnalyzed()) return '';
     var mine = buildSummary(); if (!mine) return '';
-    var people = [{ id: me && me.id, name: (me && me.firstname) || 'Você', nick: NICK, s: mine, mine: true }].concat(group.map(function(g){
-      return { id: g.id, name: g.firstname || 'Atleta', nick: g.nick || '', s: g.summary || {} };
+    var people = [{ id: me && me.id, name: (me && me.firstname) || 'Você', nick: NICK, s: mine, mine: true, pic: me && me.profile }].concat(group.map(function(g){
+      return { id: g.id, name: g.firstname || 'Atleta', nick: g.nick || '', s: g.summary || {}, pic: g.profile };
     }));
     var k = mkey(new Date());
     var scored = people.filter(function(p){ var d = GROUP_SINCE[String(p.id)]; return !(d && d.slice(0, 7) > k); });
@@ -2413,7 +2431,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     return '<h2>Temporada de ' + MON_FULL[new Date().getMonth()] + '</h2><button type="button" class="panel podw" data-goview="dupla" aria-label="Abrir o placar do Grupo">' +
       '<span class="k-sub">Pódio do placar do Grupo, por pontos, até agora</span><div class="pod">' + order.map(function(r){
         var c = r.pos === 1 ? 'p1' : r.pos === 2 ? 'p2' : 'p3';
-        return '<div class="' + c + '">' + r.pos + 'º ' + esc(nickOf(r.p, people)) + '<b>' + ptsWord(pts[r.p.id]) + '</b></div>';
+        return '<div class="' + c + '">' + avatarHtml(r.p) + r.pos + 'º ' + esc(nickOf(r.p, people)) + '<b>' + ptsWord(pts[r.p.id]) + '</b></div>';
       }).join('') + '</div></button>';
   }
 
@@ -6083,6 +6101,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       best5: best5 ? Math.round(best5.t) : null, first5: first5 ? Math.round(first5.t) : null, evo: evo,
       rec: rec, recNow: cur90 ? Math.round(cur90.t) : null, recPrev: prev90 ? Math.round(prev90.t) : null,
       recNowD: cur90 ? isoOf(cur90.s.d) : null, recPrevD: prev90 ? isoOf(prev90.s.d) : null,
+      fase: xpInfo().level, xp: xpInfo().xp,
       streak: (weekWalks() ? stW : st).current, bestStreak: (weekWalks() ? stW : st).best.len, thisWeek: (weekWalks() ? stW : st).thisWeek, act12: act12, wkc: wkc, trot90: trot90, trot90m: trot90m,
       kmMonth: Math.round(kmNow * 1000) / 1000, daysMonth: dNow, kmTier: kt, daysTier: dt,
       medals: (kt + 1) + (dt + 1), beats: beats,
@@ -6304,8 +6323,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   function grupoTab(){
     var mine = state.sessions && allAnalyzed() ? buildSummary() : null;
     if (!mine) return '<div class="msg"><strong>Calculando</strong>Seus números ainda estão sendo calculados.</div>';
-    var people = [{ id: me && me.id, name: (me && me.firstname) || 'Você', nick: NICK, s: mine, mine: true }].concat(group.map(function(g){
-      return { id: g.id, name: g.firstname || 'Atleta', nick: g.nick || '', s: g.summary || {}, upd: g.updated_at, live: g.live_at };
+    var people = [{ id: me && me.id, name: (me && me.firstname) || 'Você', nick: NICK, s: mine, mine: true, pic: me && me.profile }].concat(group.map(function(g){
+      return { id: g.id, name: g.firstname || 'Atleta', nick: g.nick || '', s: g.summary || {}, upd: g.updated_at, live: g.live_at, pic: g.profile };
     }));
     var ref = mine.month;
     var lines = linesFor(ref);
@@ -6324,7 +6343,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
 
     var board = '<article class="bib duo-score"><div class="band band-ink"><span>Classificação</span><span class="bd">' + MON_FULL[new Date().getMonth()] + ', até agora</span></div>' +
       '<div class="bib-body"><ol class="g-rank">' + rank.map(function(r){
-        return '<li><span class="g-r">' + r.pos + 'º</span><span class="g-n">' + esc(r.p.name) + updLine(r.p) + '</span><span class="g-p">' + ptsWord(pts[r.p.id]) + '</span></li>';
+        return '<li><span class="g-r">' + r.pos + 'º</span>' + avatarHtml(r.p) + '<span class="g-n">' + esc(r.p.name) + faseChip(r.p) + updLine(r.p) + '</span><span class="g-p">' + ptsWord(pts[r.p.id]) + '</span></li>';
       }).join('') + '</ol>' + waitP.map(function(p){
         var d = GROUP_SINCE[String(p.id)];
         return '<p class="g-wait">' + (p.mine ? 'Você entra' : esc(p.name) + ' entra') + ' no placar em ' + MON_FULL[+d.slice(5, 7) - 1] + '.</p>';
