@@ -26,7 +26,7 @@ window.va = window.va || function(){ (window.vaq = window.vaq || []).push(argume
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap">
-<script>try{var t=localStorage.getItem('rc-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<script>var t='dark';try{t=localStorage.getItem('rc-theme')||'dark';}catch(e){}if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);</script>
 <style>
 :root{
   --bg:#E7EAED;
@@ -165,7 +165,7 @@ h2{font-family:var(--font-title);font-weight:800;font-size:28px;line-height:1;ma
 .race-goal{margin:8px 0 0;font-weight:700;font-size:15px}
 
 /* screens and navigation */
-body{padding-bottom:calc(130px + env(safe-area-inset-bottom, 0px))}
+body{padding-bottom:calc(190px + env(safe-area-inset-bottom, 0px))}
 .help-fab{position:fixed;right:max(14px,calc((100vw - 780px) / 2 + 14px));bottom:calc(74px + env(safe-area-inset-bottom, 0px));z-index:19;width:46px;height:46px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);display:grid;place-items:center;cursor:pointer}
 .coach-card{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 18px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font:inherit;text-align:left;cursor:pointer}
 .coach-card .cc-t{display:block;min-width:0}
@@ -552,6 +552,11 @@ details.sec[open] .sec-i::before{content:"−"}
 .k-num small{font-size:18px;font-weight:700;color:var(--muted);margin-left:4px}
 .k-sub{font-size:14px;color:var(--muted);margin:2px 0 0}
 .seq .k-num{color:var(--laranja-txt)}
+.k-tag .ic{width:15px;height:15px;fill:none;stroke:var(--laranja-txt);stroke-width:2;stroke-linejoin:round;vertical-align:-2px;margin-right:5px}
+.k-xp{margin:8px 0 0;font-family:var(--font-num);font-weight:700;font-size:14px;letter-spacing:.03em;color:var(--volt-txt)}
+.track .fl{width:14px;height:18px;background:conic-gradient(var(--ink) 0 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0) 0 0/7px 7px;border-left:2px solid var(--ink)}
+.yr-top .cr svg{width:26px;height:26px;fill:none;stroke:#EDBE4C;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+.k-num small,.ln-m small{margin-left:.22em}
 .ringw{display:flex;align-items:center;gap:10px;margin-top:4px}
 .ring{width:64px;height:64px;flex:0 0 auto}
 .ring .rb{stroke:var(--surface-2)}
@@ -638,7 +643,8 @@ details.sec[open] .sec-i::before{content:"−"}
 .ev-kv>span{display:block;font-size:13px;color:var(--muted);line-height:1.3}
 .ev-kv>em{display:block;font-style:normal;font-size:13px;font-weight:700;line-height:1.3;margin-top:2px;color:var(--muted)}
 .ev-nb{font-style:normal;white-space:nowrap}
-.ev-up{color:var(--ok)!important}.ev-dn{color:var(--laranja-txt)!important}
+.recap-l{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
+.ev-up{color:var(--ok)!important}.ev-dn{color:var(--muted)!important}
 .ev-note{margin:10px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
 .ev-tr{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:6px;padding:9px 0;border-bottom:1px dashed var(--line)}
 .ev-tr:last-of-type{border-bottom:0}
@@ -898,6 +904,7 @@ html,body{overscroll-behavior-y:contain}
 .wt-spark{display:block;width:100%;height:64px}
 .wt-hi,.wt-lo{position:absolute;right:0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;background:var(--surface);padding:0 2px}
 .wt-hi{top:-2px}.wt-lo{bottom:-2px}
+.wt-dates{display:flex;justify-content:space-between;margin:2px 0 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .wt-seg{margin-top:12px}
 .wt-spark polyline{fill:none;stroke:var(--muted);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .wt-spark circle{fill:var(--ink)}
@@ -1196,7 +1203,7 @@ details.gm-r[open] .gm-d::after{transform:translateY(1px) rotate(225deg)}
         <button class="menu-it" id="refresh" type="button" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Atualizar</button>
         <button class="menu-it" id="export" type="button" role="menuitem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Exportar planilha</button>
         <button class="menu-it" id="logout" type="button" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/></svg>Sair</button>
-        <button class="menu-it" id="tema-btn" type="button" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg><span id="tema-lbl">Aparência: automático</span></button>
+        <button class="menu-it" id="tema-btn" type="button" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg><span id="tema-lbl">Aparência: escuro</span></button>
         <button class="menu-it" id="perfil-btn" type="button" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>Meu perfil</button>
         <button class="menu-it" id="help-btn" type="button" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="17" r=".7"/></svg>Como funciona</button>
         <button class="menu-it" id="admin-btn" type="button" role="menuitem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Conferência</button>
@@ -1984,11 +1991,13 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var from = 125 * lv * (lv - 1), to = 125 * (lv + 1) * lv;
     return { xp: total, level: lv, from: from, to: to, parts: x };
   }
+  var ICON_FIRE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.2 4.5 5 4.5 9.4A4.5 4.5 0 0 1 12 17a4.5 4.5 0 0 1-4.5-4.6c0-2.2 1.2-3.4 2.3-4.6.3 1.6 1 2.4 1.9 2.8C11.6 8.4 11.3 5.6 12 3z"/></svg>';
   function levelCard(st){
     var x = xpInfo(), pct = Math.max(2, Math.min(100, (x.xp - x.from) / (x.to - x.from) * 100));
     var name = NICK || (me && me.firstname) || '';
-    var pic = me && /^https:\/\//.test(me.profile || '') && !/avatar\/athlete/.test(me.profile) ? '<img src="' + esc(me.profile) + '" alt="">' : esc((name || '?').charAt(0).toUpperCase());
-    var hint = st && st.thisWeek < WEEK_TARGET ? 'Fechar a semana dá +' + XP_RULES.week + ' XP. ' : 'Semana garantida: +' + XP_RULES.week + ' XP. ';
+    var ini = esc((name || '?').charAt(0).toUpperCase());
+    var pic = me && /^https:\/\//.test(me.profile || '') && !/avatar\/athlete/.test(me.profile) ? '<img src="' + esc(me.profile) + '" alt="" data-i="' + ini + '" onerror="this.parentNode.textContent=this.getAttribute(\'data-i\')">' : ini;
+    var hint = 'Faltam ' + fmtInt(x.to - x.xp) + ' XP pra Fase ' + (x.level + 1) + '. ';
     return '<section class="panel lv" aria-label="Nível">' +
       '<div class="bibav" aria-hidden="true"><span class="ph">' + pic + '</span><small>' + esc(name.slice(0, 8)) + '</small></div>' +
       '<div class="lv-r"><div class="lv-top"><span class="lvl">Fase ' + x.level + '</span><span class="lv-xp">' + fmtInt(x.xp - x.from) + ' / ' + fmtInt(x.to - x.from) + ' XP</span></div>' +
@@ -1998,7 +2007,9 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Group faces (visual 2026-12): the Strava photo, or the initial when there's none; the Fase each phone
      publishes in its summary (older apps don't, so no chip). */
   function avatarHtml(p, cls){
-    var pic = p && /^https:\/\//.test(p.pic || '') && !/avatar\/athlete/.test(p.pic) ? '<img src="' + esc(p.pic) + '" alt="" loading="lazy">' : esc(String((p && (p.nick || p.name)) || '?').charAt(0).toUpperCase());
+    var ini = esc(String((p && (p.nick || p.name)) || '?').charAt(0).toUpperCase());
+    // A photo that fails to load (old address after a change on Strava) falls back to the initial.
+    var pic = p && /^https:\/\//.test(p.pic || '') && !/avatar\/athlete/.test(p.pic) ? '<img src="' + esc(p.pic) + '" alt="" loading="lazy" data-i="' + ini + '" onerror="this.parentNode.textContent=this.getAttribute(\'data-i\')">' : ini;
     return '<span class="av' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + pic + '</span>';
   }
   function faseChip(p){ var f = p && p.s && Number(p.s.fase); return f > 0 ? '<span class="fz">Fase ' + f + '</span>' : ''; }
@@ -2033,7 +2044,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
           '<div><span class="st-v">' + (hr != null ? hr + '<small> bpm</small>' : '--') + '</span><span class="st-k">Batimentos médios</span></div>' +
         '</div>' +
         recBadge(recs.length, esc('Recorde de caminhada em ' + joinPt(recs)), ' de caminhada') +
-        '<p class="bib-note">' + (weekWalks() ? 'Conta na semana e na Constância do Grupo.' : 'Caminhada de 2 km ou 20 minutos passa a contar na semana e na Constância do Grupo em janeiro de 2027.') + '</p>' +
+        (weekWalks() ? '<p class="bib-note">Conta na semana e na Constância do Grupo.</p>' : '') +
       '</div><div class="bib-foot"></div></section>';
   }
 
@@ -2438,9 +2449,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       (n ? '<circle class="' + (n > WEEK_TARGET ? 'rf' : 'rf') + '" cx="18" cy="18" r="15" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (seg * n - (n < WEEK_PLAN ? 1.5 : 0)).toFixed(2) + ' ' + C + '" transform="rotate(-90 18 18)"/>' : '') + '</svg>';
     var best = st.best && st.best.len ? 'Recorde: ' + st.best.len + (st.best.len === 1 ? ' semana' : ' semanas') : 'Semanas com 2 treinos';
     return levelCard(st) +
-      '<div class="wk2"><section class="panel seq" aria-label="Sequência"><p class="k-tag">🔥 Sequência</p><p class="k-num">' + st.current + '<small>' + (st.current === 1 ? 'semana' : 'semanas') + '</small></p><p class="k-sub">' + best + '</p></section>' +
-      '<section class="panel" aria-label="Missão da semana"><p class="k-tag">Esta semana</p><div class="ringw">' + ring +
-        '<div><p class="k-num" style="font-size:32px">' + Math.min(st.thisWeek, 99) + '/' + WEEK_PLAN + '</p><p class="k-sub">' + (miss <= 0 ? 'garantida' : 'treinos') + '</p></div></div></section></div>' +
+      '<div class="wk2"><section class="panel seq" aria-label="Sequência"><p class="k-tag">' + ICON_FIRE + 'Sequência</p><p class="k-num">' + st.current + '<small>' + (st.current === 1 ? 'semana' : 'semanas') + '</small></p><p class="k-sub">' + best + '</p></section>' +
+      '<section class="panel" aria-label="Missão da semana"><p class="k-tag">Missão da semana</p><div class="ringw">' + ring +
+        '<div><p class="k-num" style="font-size:32px">' + Math.min(st.thisWeek, 99) + '/' + WEEK_PLAN + '</p><p class="k-sub">' + (miss <= 0 ? 'garantida' : '2 treinos até sábado') + '</p></div></div>' +
+        '<p class="k-xp">' + (miss <= 0 ? '+' + XP_RULES.week + ' XP garantidos' : '+' + XP_RULES.week + ' XP ao fechar') + '</p></section></div>' +
       (wkSub.trim() ? '<p class="wk-note">' + wkSub.trim() + '</p>' : '<div style="height:8px"></div>');
   }
   function monthLanes(){
@@ -2461,7 +2473,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       var val = unit === 'km' ? fmtKmShort(v) : String(v);
       var right = top ? val + ' · ' + TIER_NAMES[t].toLowerCase() + ', a maior' : val + ' / ' + (unit === 'km' ? fmtKmShort(goal) : goal) + ' pro ' + TIER_NAMES[t + 1].toLowerCase();
       return '<div class="ln"><div class="ln-l"><span>' + lbl + (t >= 0 ? ' · ' + TIER_NAMES[t].toLowerCase() : '') + '</span><b>' + right + '</b></div>' +
-        '<div class="track"><i style="width:' + pct.toFixed(1) + '%;background:' + (t >= 0 ? TC[t] : 'var(--volt)') + '"></i>' + (top ? '' : '<em style="left:' + pct.toFixed(1) + '%"></em>') + '<span class="fl" aria-hidden="true">🏁</span></div></div>';
+        '<div class="track"><i style="width:' + pct.toFixed(1) + '%;background:' + (t >= 0 ? TC[t] : 'var(--volt)') + '"></i>' + (top ? '' : '<em style="left:' + pct.toFixed(1) + '%"></em>') + '<span class="fl" aria-hidden="true"></span></div></div>';
     }
     var html = '<h2>Pista de ' + mName + '</h2><section class="panel lanes" aria-label="Mês e medalhas">' +
       '<div class="ln-m"><p class="k-num">' + fmtKmShort(a.km) + '<small>km</small></p><span class="k-sub">' + a.n + (a.n === 1 ? tw[0] : tw[1]) + '</span></div>' +
@@ -3214,13 +3226,15 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     // walk_until, which counts as a workout on purpose): a stray walk before that opens no month.
     var firstMk = (state.sessions || []).reduce(function(m, x){ var mk = x.d ? mkey(x.d) : null; return mk && (!m || mk < m) ? mk : m; }, null);
     if (firstMk) keys = keys.filter(function(k){ return k >= firstMk; });
+    // Months with no activity at all stay in the list as "Sem medalha" instead of vanishing (09/12/2026).
+    if (firstMk) { for (var mk2 = firstMk; mk2 < now; mk2 = nextMk(mk2)) if (keys.indexOf(mk2) < 0) keys.push(mk2); keys.sort().reverse(); }
     if (!keys.length) html += WALK_NOTE;
     if (keys.length) {
       html += '<h3 class="h3">Coleção</h3><table class="tbl md-tbl"><thead><tr><th>Mês</th><th>Km</th><th>Dias ativos</th></tr></thead><tbody>' +
         keys.map(function(k){
           var v = st.km[k] || 0, dd = st.days[k] || 0;
           var t1 = tierOf(v, kmTiers(st, k)), t2 = tierOf(dd, daysTiers(st, k)), w = st.walk[k] || 0, t3 = tierOf(w, walkTiers(st, k));
-          return '<tr><td class="md-month"><button type="button" class="recap-btn" data-recap="' + k + '" aria-label="Cartão de ' + mlabel(k, true) + '">' + mlabel(k) + RECAP_ICON + '</button></td>' +
+          return '<tr><td class="md-month"><button type="button" class="recap-btn" data-recap="' + k + '" title="Gerar o cartão do mês pra compartilhar" aria-label="Cartão de ' + mlabel(k, true) + ' pra compartilhar">' + mlabel(k) + RECAP_ICON + '<span class="recap-l">cartão</span></button></td>' +
             '<td><span class="md-cell">' + medalSVG('km', t1, '', 40) + '<span><span class="md-ct">' + (t1 >= 0 ? TIER_NAMES[t1] : 'Sem medalha') + '</span><span class="t-sub">' + ICON_RUN + fmtKm(v) + ' km</span>' + (w > 0 ? '<span class="t-sub md-wk" title="Caminhada: ' + (t3 >= 0 ? TIER_NAMES[t3] : 'sem medalha') + '">' + medalSVG('walk', t3, '', 18) + fmt1(w) + ' km</span>' : '') + '</span></span></td>' +
             '<td><span class="md-cell">' + medalSVG('dias', t2, '', 40) + '<span><span class="md-ct">' + (t2 >= 0 ? TIER_NAMES[t2] : 'Sem medalha') + '</span><span class="t-sub">' + dd + (dd === 1 ? ' dia' : ' dias') + '</span></span></span></td>' +
             '</tr>';
@@ -4705,9 +4719,9 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   $('#help-btn').addEventListener('click', openHelp);
-  /* Aparência (09/12/2026): automático (follows the phone), claro or escuro, saved on this phone. */
-  var TEMAS = ['auto', 'light', 'dark'], TEMA_TXT = { auto: 'automático', light: 'claro', dark: 'escuro' };
-  function temaAtual(){ try { var t = localStorage.getItem('rc-theme'); return TEMAS.indexOf(t) > -1 ? t : 'auto'; } catch (e) { return 'auto'; } }
+  /* Aparência (09/12/2026): escuro (the default), claro or automático (follows the phone), saved on this phone. */
+  var TEMAS = ['dark', 'light', 'auto'], TEMA_TXT = { auto: 'automático', light: 'claro', dark: 'escuro' };
+  function temaAtual(){ try { var t = localStorage.getItem('rc-theme'); return TEMAS.indexOf(t) > -1 ? t : 'dark'; } catch (e) { return 'dark'; } }
   function aplicaTema(t){
     if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
     var l = $('#tema-lbl'); if (l) l.textContent = 'Aparência: ' + TEMA_TXT[t];
@@ -5284,7 +5298,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         return x.toFixed(1) + ',' + y.toFixed(1);
       });
       chart = '<div class="wt-chart"><svg class="wt-spark" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + xy.join(' ') + '"/></svg>' +
-        '<span class="wt-hi">' + fmtKg(hiV) + '</span><span class="wt-lo">' + fmtKg(loV) + '</span></div>';
+        '<span class="wt-hi">máx ' + fmtKg(hiV) + '</span><span class="wt-lo">mín ' + fmtKg(loV) + '</span></div>' +
+        '<p class="wt-dates"><span>' + fmtShort(parseIso(inR[0].d)) + '</span><span>' + fmtShort(parseIso(inR[inR.length - 1].d)) + '</span></p>';
       var first = inR[0];
       sub = (range === 'all' ? 'Desde ' + dfmt(first.d) : range === '90' ? 'Em 3 meses' : 'Em 30 dias') + ': <b>' + delta(last.kg - first.kg) + '</b>' +
         (range === 'all' && hiV > first.kg ? ', ' + delta(last.kg - hiV) + ' desde o maior (' + fmtKg(hiV) + ' kg)' : '') +
@@ -5704,6 +5719,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* ---------- monthly recap card ---------- */
 
   var RECAP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>';
+  function nextMk(k){ var y = +k.slice(0, 4), m = +k.slice(5, 7); return m === 12 ? (y + 1) + '-01' : y + '-' + pad(m + 1); }
   function prevMonthKey(){ var n = new Date(); return mkey(new Date(n.getFullYear(), n.getMonth() - 1, 1)); }
   function recapBanner(){
     if (new Date().getDate() > 7 || !state.sessions) return '';
@@ -6524,7 +6540,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       yearCard = '<article class="bib yr"><div class="band band-ink"><span>Temporada ' + year + '</span><span class="bd">' + (yFinal ? 'final' : 'até agora') + '</span></div><div class="bib-body">' +
         (topTie.length > 1
           ? '<div class="yr-top"><b>Empate no ano</b><span class="yr-n">' + esc(joinPt(topTie.map(function(p){ return p.name; }))) + '</span></div>'
-          : '<div class="yr-top">' + avatarHtml(lead, 'av-l') + '<span class="cr" aria-hidden="true">🏆</span><b>' + esc(lead.name) + '</b><span class="yr-n">' + fmtWins(yWins[lead.id]) + (near(yWins[lead.id], 1) ? ' mês vencido' : ' meses vencidos') + '</span></div>') +
+          : '<div class="yr-top">' + avatarHtml(lead, 'av-l') + '<span class="cr" aria-hidden="true">' + TROPHY + '</span><b>' + esc(lead.name) + '</b><span class="yr-n">' + fmtWins(yWins[lead.id]) + (near(yWins[lead.id], 1) ? ' mês vencido' : ' meses vencidos') + '</span></div>') +
         '<div class="yr-cal"><div class="yr-strip">' + chips + '</div>' +
         '<div class="yr-ml">' + MON.map(function(m){ return '<span>' + m + '</span>'; }).join('') + '</div></div>' +
         '<ol class="yr-rank">' + yOrder.map(function(p){
@@ -6982,7 +6998,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var lay = $('#coach'), fr = $('#coach-frame');
     if (!fr.getAttribute('src')) {
       fr.addEventListener('load', function(){ try { if (!fr.contentWindow.__errWatch) { fr.contentWindow.__errWatch = 1; watchErrors(fr.contentWindow, 'treino'); } } catch (e) {} });
-      fr.setAttribute('src', 'treino.html');
+      fr.setAttribute('src', 'treino-novo.html');
     }
     lay.hidden = false; document.body.classList.add('coach-open');
     if (!history.state || !history.state.coach) { try { history.pushState({ coach: 1 }, ''); } catch (e) {} }
