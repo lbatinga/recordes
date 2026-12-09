@@ -53,7 +53,7 @@ test('passa de 10: o mais lento sai', () => {
 
 test('nome que já traz o ano não repete (era "Night Run 2026 2026")', () => {
   const r = rows([pr('2026-12-06', 'Night Run 2026', 2400)]);
-  assert.match(r[0].txt, /^1º Lucas Night Run 2026 · 06\/12 /);
+  assert.match(r[0].txt, /^1º Lucas Night Run 2026 · 6\/12 /);
   assert.ok(!r.some((x) => /2026 2026/.test(x.txt)));
 });
 
