@@ -16,16 +16,16 @@ window.va = window.va || function(){ (window.vaq = window.vaq || []).push(argume
 <script defer src="/_vercel/insights/script.js"></script>
 <title>Recordes</title>
 <meta name="theme-color" content="#E7EAED" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1D2126" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap">
-<script>var t='dark';try{t=localStorage.getItem('rc-theme')||'dark';}catch(e){}if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);</script>
+<script>var t='dark';try{t=localStorage.getItem('rc-theme')||'dark';}catch(e){}if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);var ms=document.querySelectorAll('meta[name=theme-color]');for(var i=0;i<ms.length;i++)ms[i].setAttribute('content',t==='dark'?'#0B0F14':'#E7EAED');}</script>
 <style>
 :root{
   --bg:#E7EAED;
@@ -1344,7 +1344,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-09c';
+  var APP_VER = '2026-12-09d';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -4748,6 +4748,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   function temaAtual(){ try { var t = localStorage.getItem('rc-theme'); return TEMAS.indexOf(t) > -1 ? t : 'dark'; } catch (e) { return 'dark'; } }
   function aplicaTema(t){
     if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+    // The phone's top bar follows the chosen look (automático: each meta keeps its own light/dark colour).
+    document.querySelectorAll('meta[name=theme-color]').forEach(function(m){ m.setAttribute('content', t === 'dark' ? '#0B0F14' : t === 'light' ? '#E7EAED' : (/light/.test(m.getAttribute('media') || '') ? '#E7EAED' : '#0B0F14')); });
     var l = $('#tema-lbl'); if (l) l.textContent = 'Aparência: ' + TEMA_TXT[t];
   }
   aplicaTema(temaAtual());
