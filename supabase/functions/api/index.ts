@@ -672,26 +672,32 @@ async function handle(req: Request, path: string, url: URL): Promise<Response> {
     // Tapping it reloads the app on the new version.
     const h = brNow().getUTCHours();
     if (h < 8 || h > 21) return json(req, { skipped: 'hour' });
-    // deno-lint-ignore no-explicit-any
-    const news: any = await systemDoc('news');
-    if (!news?.ver || !news?.body) return json(req, { skipped: 'none' });
-    // "from" (Brazil time, YYYY-MM-DDTHH:mm): a notice prepared ahead goes out only from then on.
-    if (typeof news.from === 'string' && brNow().toISOString().slice(0, 16) < news.from) return json(req, { skipped: 'not_yet' });
-    const done: Record<string, string> = news.sent && typeof news.sent === 'object' ? { ...news.sent } : {};
-    const only: number[] | null = Array.isArray(news.only) ? news.only.map(Number) : null;
+    // Two slots: "news" (the update of the day) and "news-next" (a notice prepared ahead with "from",
+    // like the January 2027 rules), so preparing one never cancels the other.
     const { data } = await sb.from('docs').select('athlete_id, data').eq('col', 'config').eq('id', 'summary');
-    let sent = 0, upToDate = 0;
-    for (const row of data ?? []) {
-      const aid = Number(row.athlete_id);
-      if ((only && !only.includes(aid)) || done[String(aid)]) continue;
+    const out: Record<string, unknown> = {};
+    for (const slot of ['news', 'news-next']) {
       // deno-lint-ignore no-explicit-any
-      const app = (row.data as any)?.app;
-      if (!news.force && typeof app === 'string' && app >= news.ver) { upToDate++; continue; }
-      const r = await sendPush(aid, { title: news.title || 'Recordes atualizado', body: news.body, tag: 'novidade', reload: true });
-      if (r.sent) { done[String(aid)] = new Date().toISOString(); sent++; }
+      const news: any = await systemDoc(slot);
+      if (!news?.ver || !news?.body) { out[slot] = { skipped: 'none' }; continue; }
+      // "from" (Brazil time, YYYY-MM-DDTHH:mm): a notice prepared ahead goes out only from then on.
+      if (typeof news.from === 'string' && brNow().toISOString().slice(0, 16) < news.from) { out[slot] = { skipped: 'not_yet' }; continue; }
+      const done: Record<string, string> = news.sent && typeof news.sent === 'object' ? { ...news.sent } : {};
+      const only: number[] | null = Array.isArray(news.only) ? news.only.map(Number) : null;
+      let sent = 0, upToDate = 0;
+      for (const row of data ?? []) {
+        const aid = Number(row.athlete_id);
+        if ((only && !only.includes(aid)) || done[String(aid)]) continue;
+        // deno-lint-ignore no-explicit-any
+        const app = (row.data as any)?.app;
+        if (!news.force && typeof app === 'string' && app >= news.ver) { upToDate++; continue; }
+        const r = await sendPush(aid, { title: news.title || 'Recordes atualizado', body: news.body, tag: slot === 'news' ? 'novidade' : 'novidade-2', reload: true });
+        if (r.sent) { done[String(aid)] = new Date().toISOString(); sent++; }
+      }
+      if (sent) await sb.from('docs').upsert({ athlete_id: 0, col: 'system', id: slot, data: { ...news, sent: done }, updated_at: new Date().toISOString() });
+      out[slot] = { sent, upToDate };
     }
-    if (sent) await sb.from('docs').upsert({ athlete_id: 0, col: 'system', id: 'news', data: { ...news, sent: done }, updated_at: new Date().toISOString() });
-    return json(req, { sent, upToDate });
+    return json(req, out);
   }
   if (path === '/cron/nudge' && req.method === 'POST') {
     // A run the app hasn't seen for a day: one push asking to open it, once per run.

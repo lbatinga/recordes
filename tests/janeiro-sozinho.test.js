@@ -24,7 +24,7 @@ test('servidor: aviso preparado com "from" só sai a partir da data e hora marca
   const mk = (now) => {
     const srv = loadServer(now, { docs: {
       '0|system|cron': { hash },
-      '0|system|news': { ver: '2027-01-01', from: '2027-01-01T09:00', force: true, title: 'Regras novas no Grupo', body: 'b', sent: {} },
+      '0|system|news-next': { ver: '2027-01-01', from: '2027-01-01T09:00', force: true, title: 'Regras novas no Grupo', body: 'b', sent: {} },
     } });
     srv.ev(`sb.from = (function(orig){ return function(t){ var q = orig(t); if (t === 'docs') { var th = q.then; q.then = function(res){ return Promise.resolve({ data: [{ athlete_id: 7, data: { app: '2027-02-01a' } }], error: null }).then(res); }; } return q; }; })(sb.from)`);
     srv.ev(`globalThis.__push = []; sendPush = async function(aid, m){ __push.push(aid); return { sent: 1, failed: 0 }; }`);
@@ -32,11 +32,11 @@ test('servidor: aviso preparado com "from" só sai a partir da data e hora marca
   };
   const call = (srv) => srv.ev(`(async () => { const r = await handle({ method: 'POST', headers: { get: (k) => k === 'x-cron-secret' ? '${tok}' : '' } }, '/cron/news', new URL('http://x/api/cron/news')); return JSON.parse(r.body); })()`);
   let srv = mk('2026-12-31T10:00:00-03:00');
-  assert.equal((await call(srv)).skipped, 'not_yet');
+  assert.equal((await call(srv))['news-next'].skipped, 'not_yet');
   srv = mk('2027-01-01T08:30:00-03:00');
-  assert.equal((await call(srv)).skipped, 'not_yet');
+  assert.equal((await call(srv))['news-next'].skipped, 'not_yet');
   srv = mk('2027-01-01T09:15:00-03:00');
-  assert.equal((await call(srv)).sent, 1, 'force: vai mesmo pra quem já tem app novo');
+  assert.equal((await call(srv))['news-next'].sent, 1, 'force: vai mesmo pra quem já tem app novo');
 });
 
 function app(now, extra) {
