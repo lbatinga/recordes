@@ -1352,7 +1352,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-09f';
+  var APP_VER = '2026-12-09g';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2376,31 +2376,66 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Same race = same day and about the same distance (names are free text, so they don't count; 5 and
      5,02 or 21,1 and 21,0975 are the same). Someone from the group on the same day at another distance
      shows apart, "No mesmo dia", since it may be another race of the same event (12/2026). */
-  var SAME_KM = 0.6;
-  function sameDay(list, date, km){
+  var SAME_KM = 0.6, SAME_PLACE_KM = 2.5;
+  /* Same place (12/2026), so two races on the same day, time and distance in different spots don't
+     count as together. elsewhere(x, r) says true (another place), false (same place) or null (can't tell:
+     then day and distance decide, as before). */
+  function sameDay(list, date, km, elsewhere){
     var same = [], other = [];
     (group || []).forEach(function(x){
       var rs = list(x).filter(function(r){ return r && r.date === date && Number(r.km) > 0; });
       var hit = rs.filter(function(r){ return Math.abs(Number(r.km) - km) < SAME_KM; })[0];
-      if (hit) same.push({ x: x, r: hit }); else if (rs[0]) other.push({ x: x, r: rs[0] });
+      var away = hit && elsewhere ? elsewhere(x, hit) === true : false;
+      if (hit && !away) same.push({ x: x, r: hit });
+      else if (hit) other.push({ x: x, r: hit, away: true });
+      else if (rs[0]) other.push({ x: x, r: rs[0], away: elsewhere ? elsewhere(x, rs[0]) === true : false });
     });
     return { same: same, other: other };
   }
+  // "Cidade Universitária, Maceió - AL" -> "cidade universitaria"; nothing when empty or still "a confirmar".
+  function bairroOf(local){
+    var b = String(local || '').split(',')[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    return b && b !== 'a confirmar' ? b : '';
+  }
+  function kmBetween(a, b){
+    var dy = (a[0] - b[0]) * 111.2, dx = (a[1] - b[1]) * 111.2 * Math.cos(a[0] * Math.PI / 180);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  // Street starts of someone's runs on a day, from the run tags of their summary ("YYYY-MM-DDTHH:MM|lat,lng|…").
+  function startsOn(x, date){
+    var out = [];
+    ((x.summary && x.summary.runs) || []).forEach(function(t){
+      var p = String(t).split('|');
+      if (p[0].slice(0, 10) !== date || !p[1] || p[1] === 'i') return;
+      var ll = p[1].split(',').map(Number);
+      if (ll.length === 2 && isFinite(ll[0]) && isFinite(ll[1])) out.push(ll);
+    });
+    return out;
+  }
+  function placeTxt(y, km){ return y.away ? ' em outra prova' : ' nos ' + fmtKmShort(Number(y.r.km)) + ' km'; }
   function nameOfX(x){ return x.nick || x.firstname || 'Atleta'; }
   function faceOfX(x){ return avatarHtml({ pic: x.profile, name: x.firstname, nick: x.nick }, 'av-s'); }
-  function goingWith(date, km){
-    var m = sameDay(function(x){ return x.races || []; }, date, Number(km));
+  function goingWith(date, km, local){
+    var mine = bairroOf(local);
+    var m = sameDay(function(x){ return x.races || []; }, date, Number(km), function(x, r){
+      var theirs = bairroOf(r.local);
+      return mine && theirs ? mine !== theirs : null;
+    });
     var out = '';
     if (m.same.length) out += '<p class="go-with"><span class="gw-f">' + m.same.map(function(y){ return faceOfX(y.x); }).join('') + '</span>' +
       'Com ' + esc(joinPt(m.same.map(function(y){ return nameOfX(y.x); }))) + '</p>';
     if (m.other.length) out += '<p class="go-with gw-other"><span class="gw-f">' + m.other.map(function(y){ return faceOfX(y.x); }).join('') + '</span>' +
-      'No mesmo dia: ' + esc(joinPt(m.other.map(function(y){ return nameOfX(y.x) + ' nos ' + fmtKmShort(Number(y.r.km)) + ' km'; }))) + '</p>';
+      'No mesmo dia: ' + esc(joinPt(m.other.map(function(y){ return nameOfX(y.x) + placeTxt(y); }))) + '</p>';
     return out;
   }
   /* Past races (12/2026): who from the group ran the same race, with face and their own time, fastest
      first (from the races each one published in their summary); the same day at another distance apart. */
-  function ranWith(date, km){
-    var m = sameDay(function(x){ return ((x.summary && x.summary.pastRaces) || []).filter(function(r){ return r.t > 0; }); }, date, km);
+  function ranWith(date, km, ll){
+    var m = sameDay(function(x){ return ((x.summary && x.summary.pastRaces) || []).filter(function(r){ return r.t > 0; }); }, date, km, function(x){
+      var st = ll ? startsOn(x, date) : [];
+      if (!st.length) return null;
+      return Math.min.apply(null, st.map(function(p){ return kmBetween(ll, p); })) > SAME_PLACE_KM;
+    });
     if (!m.same.length && !m.other.length) return '';
     var row = function(y, extra){
       return '<p class="rw-p">' + faceOfX(y.x) + '<span class="rw-n">' + esc(nameOfX(y.x)) + (extra || '') + '</span><span class="rw-t">' + (y.r.off ? fmtOff(y.r.t) : fmtTime(y.r.t)) + '</span></p>';
@@ -2408,7 +2443,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var by = function(a, b){ return a.r.t - b.r.t; };
     return '<div class="ran-with">' +
       (m.same.length ? '<p class="rw-h">Correu junto</p>' + m.same.sort(by).map(function(y){ return row(y); }).join('') : '') +
-      (m.other.length ? '<p class="rw-h">No mesmo dia</p>' + m.other.sort(by).map(function(y){ return row(y, '<small class="rw-k"> nos ' + fmtKmShort(Number(y.r.km)) + ' km</small>'); }).join('') : '') +
+      (m.other.length ? '<p class="rw-h">No mesmo dia</p>' + m.other.sort(by).map(function(y){ return row(y, '<small class="rw-k">' + placeTxt(y) + '</small>'); }).join('') : '') +
       '</div>';
   }
   function finisherMedal(km, pr){
@@ -2426,7 +2461,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '<div class="bib-body">' +
         '<div class="race-days"><p class="bib-num">' + (x.days === 0 ? 'Hoje' : x.days) + '</p><span class="st-k">' + (x.days === 0 ? 'é dia de prova' : x.days === 1 ? 'dia' : 'dias') + '</span></div>' +
         '<p class="bib-sub">' + fmtDate(x.d) + (r.time ? ', largada às ' + r.time.replace(':', 'h') : '') + '</p>' +
-        goingWith(r.date, r.km) + targetBlock(keyForKm(r.km), r.km) +
+        goingWith(r.date, r.km, r.local) + targetBlock(keyForKm(r.km), r.km) +
         (later.length ? '<p class="bib-note">Depois: ' + later.join(' · ') + '</p>' : '') +
       '</div><div class="bib-foot"></div></article>';
   }
@@ -3703,7 +3738,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
               '<div><span class="st-v">' + fmtPace(resT / distKm) + '</span><span class="st-k">Pace por km</span></div>' +
               '<div><span class="st-v">' + (s.hr != null ? s.hr + '<small> bpm</small>' : '--') + '</span><span class="st-k">Batimentos médios</span></div>' +
               (info.bib ? '<div><span class="st-v">' + esc(info.bib) + '</span><span class="st-k">Nº de peito</span></div>' : '') +
-            '</div>' + prs + ranWith(isoOf(s.d), distKm) +
+            '</div>' + prs + ranWith(isoOf(s.d), distKm, s.env !== 'esteira' ? s.latlng : null) +
             '<details class="mini race-more" data-sec="race-' + s.id + '"' + (expanded || openSec['race-' + s.id] ? ' open' : '') + '><summary>Ver detalhes</summary>' +
             era + splitTbl +
             '<dl class="rc-grid">' +
@@ -3857,7 +3892,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         '<div class="bib-body">' +
           '<div class="race-days"><p class="bib-num">' + (days === 0 ? 'Hoje' : days) + '</p><span class="st-k">' + (days === 0 ? 'é dia de prova' : days === 1 ? 'dia' : 'dias') + '</span></div>' +
           '<p class="bib-sub">' + fmtDate(d) + ', ' + esc(r.local && r.local !== 'A confirmar' ? r.local : 'local a confirmar') + '</p>' +
-          goingWith(r.date, r.km) + targetBlock(k, r.km) + '<table class="tbl era-tbl"><tbody>' + rows + '</tbody></table>' +
+          goingWith(r.date, r.km, r.local) + targetBlock(k, r.km) + '<table class="tbl era-tbl"><tbody>' + rows + '</tbody></table>' +
           (fc ? '<p class="bib-note wx">' + WX_ICON + 'Previsão' + (r.time ? ' às ' + r.time.replace(':', 'h') : ' do dia') + ': ' + fc + '</p>' : '') +
           (r.kit ? '<p class="bib-note kit"><b>Kit:</b> ' + esc(r.kit) + '</p>' : '') +
           (r.note ? '<p class="rc-note">' + esc(r.note) + '</p>' : '') +
