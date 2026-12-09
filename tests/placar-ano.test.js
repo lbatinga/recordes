@@ -22,7 +22,7 @@ function ano(meses, niveis) {
   app.ev(`groupHist=${JSON.stringify(hist)}; groupOrder=${JSON.stringify(order)}; groupTies=${JSON.stringify(ties)}; groupClosed=legacyClosed(groupHist); duoHist={}; GROUP_SINCE={};`);
   const antes = app.ev('JSON.stringify([groupHist, groupOrder, groupTies])');
   const html = app.ev('grupoTab()');
-  const txt = (x) => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const txt = (x) => x.replace(/<span class="cr"[^>]*>[\s\S]*?<\/span>/g, '🏆').replace(/<span class="av[^"]*"[^>]*>.*?<\/span>/g, '').replace(/<span class="fz">.*?<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const linha = (/<p class="yr-det">(Empate em[\s\S]*?)<\/p>/.exec(html) || [])[1];
   const lista = (/<ol class="yr-rank">([\s\S]*?)<\/ol>/.exec(html) || ['', ''])[1];
   const depois = JSON.parse(app.ev('JSON.stringify([groupHist, groupOrder, groupTies])'));
@@ -30,7 +30,7 @@ function ano(meses, niveis) {
   return {
     linha: linha == null ? null : txt(linha),
     topo: txt((/<div class="yr-top">([\s\S]*?)<\/div>/.exec(html) || ['', ''])[1]),
-    lista: [...lista.matchAll(/<span>([^<]+)<\/span><span class="n">([^<]+)</g)].map((m) => m[1] + ' ' + m[2]),
+    lista: [...lista.matchAll(/<span>([^<]+)(?:<span class="fz">[^<]*<\/span>)?<\/span><span class="n">([^<]+)</g)].map((m) => m[1] + ' ' + m[2]),
     empates: [...html.matchAll(/class="yr-c tie"(?: style="background:linear-gradient\(90deg,([^"]*)\)")?[^>]*aria-label="([^"]+)">([^<]*)</g)].map((m) => ({ cores: m[1] ? m[1].split(',').length : 0, rotulo: m[2], texto: m[3] })),
     mesesIntactos: JSON.stringify(depois) === antes,
   };

@@ -17,8 +17,9 @@ try { var th = window.parent.document.documentElement.getAttribute('data-theme')
 <style>
 /* Layout: one treadmill card per workout, read at arm's length — huge numbers, one column, sticky A/B/C/R switch. */
 :root{
-  --bg:#1D2126; --surface:#262B31; --surface2:#323941; --line:#3A4149;
-  --fg:#EEF0F2; --muted:#9BA4AE;
+  /* visual 2026-12: same asphalt palette as the app; the A/B/C/L/R colours stay (they are the plan's workout types) */
+  --bg:#0B0F14; --surface:#141A21; --surface2:#1C242D; --line:#2A3440;
+  --fg:#F3F6F8; --muted:#9AA7B4;
   --a:#FFA62B; --b:#3DB8F5; --c:#B497FF; --l:#FF7AB8; --r:#4FD97F; --hr:#FF5B4F;
   --on-acc:#0D1115;
   --font-num:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
@@ -86,7 +87,7 @@ body.road .w:not([data-k="R"]) .big .v .u{font-size:20px; margin-left:6px}
 .head .meta{font-family:var(--font-num); font-weight:700; font-size:24px; color:var(--muted); font-variant-numeric:tabular-nums}
 
 .limit{display:flex; flex-wrap:wrap; gap:8px}
-.lim{flex:1 1 140px; border:2px solid var(--hr); border-radius:14px; padding:8px 12px; display:flex; flex-direction:column}
+.lim{flex:1 1 140px; border:2px solid var(--line); border-left:5px solid var(--hr); border-radius:14px; padding:8px 12px; display:flex; flex-direction:column}
 .lim span{font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--hr)}
 .lim b{font-family:var(--font-num); font-weight:800; font-size:40px; line-height:1; font-variant-numeric:tabular-nums}
 .lim i{font-style:normal; font-size:14px; color:var(--muted); font-weight:600}
