@@ -208,6 +208,13 @@ h2.first{margin-top:22px}
 .env-seg .env-esteira[aria-pressed="true"]{background:var(--esteira);border-color:var(--esteira);color:#1C1A12}
 .env-seg .env-ruat[aria-pressed="true"]{background:var(--rua);border-color:var(--rua);color:#fff}
 .env-seg .env-tudo[aria-pressed="true"]{background:var(--volt);border-color:var(--volt);color:var(--onfill)}
+.env-seg.env-5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.env-seg.env-5 button{font-size:12.5px;letter-spacing:-.01em}
+.env-seg .env-caminhada{border-bottom-color:var(--caminhada)}
+.env-seg .env-caminhada .count{color:var(--caminhada)}
+.env-seg .env-caminhada[aria-pressed="true"]{background:var(--caminhada);border-color:var(--caminhada);color:#0B1F17}
+.bar-cam{fill:var(--caminhada)}
+.lg-c::before{background:var(--caminhada)}
 .goal-card{padding:14px}
 .goal-card .goal-seg{margin-top:0}
 details.mini{margin-top:12px}
@@ -430,6 +437,7 @@ details.sec[open] .sec-i::before{content:"−"}
 .o-r{background:var(--rua)}
 .o-e{background:var(--esteira)}
 .o-p{background:var(--prova)}
+.o-c{background:var(--caminhada)}
 .effgrid{gap:14px}
 .t-lbl{display:block;font-weight:700;font-size:15px;color:var(--ink);line-height:1.25}
 .t-sub{display:block;font-size:13px;color:var(--muted);margin-top:3px}
@@ -1352,7 +1360,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-09g';
+  var APP_VER = '2026-12-09h';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -1569,7 +1577,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   try {
     var saved = localStorage.getItem('recordes-tab');
     if (saved === 'rua') saved = 'ruat';
-    if (TABS.indexOf(saved) !== -1) tab = saved;
+    if (TABS.indexOf(saved) !== -1 || saved === 'caminhada') tab = saved;
     var svw = localStorage.getItem('recordes-view');
     if (VIEWS.indexOf(svw) !== -1) view = svw;
     var su = localStorage.getItem('recordes-unid');
@@ -2638,16 +2646,16 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     for (var i = n - 1; i >= 0; i--) {
       var st = new Date(cur);
       st.setDate(st.getDate() - 7 * i);
-      weeks.push({ start: st, esteira: 0, rua: 0, prova: 0 });
+      weeks.push({ start: st, esteira: 0, rua: 0, prova: 0, caminhada: 0 });
     }
     list.forEach(function(s){
       if (!s.d) return;
       var ws = weekStart(s.d).getTime();
       for (var k = 0; k < weeks.length; k++) {
-        if (weeks[k].start.getTime() === ws) { weeks[k][s.race ? 'prova' : s.env] += s.km; break; }
+        if (weeks[k].start.getTime() === ws) { weeks[k][s.walk && !s.env ? 'caminhada' : s.race ? 'prova' : s.env] += s.km; break; }
       }
     });
-    var tot = weeks.map(function(w){ return w.esteira + w.rua + w.prova; });
+    var tot = weeks.map(function(w){ return w.esteira + w.rua + w.prova + w.caminhada; });
     var max = Math.max.apply(null, tot.concat([1]));
     var L = 6, R = 6, T = 18, B = 24, H = 170;
     var W = Math.max(340, weeks.length * 40 + L + R);
@@ -2656,8 +2664,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var bars = weeks.map(function(wk, i){
       var x = (L + slot * i + (slot - bw) / 2).toFixed(1);
       var hr = wk.rua / max * h, hp = wk.prova / max * h, he = wk.esteira / max * h;
-      var yr = T + h - hr, yp = yr - hp, ye = yp - he;
+      var hc = wk.caminhada / max * h;
+      var yr = T + h - hr - hc, yp = yr - hp, ye = yp - he;
       var out = '';
+      if (hc > 0) out += '<rect class="bar-cam" x="' + x + '" y="' + (T + h - hc).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hc.toFixed(1) + '"/>';
       if (hr > 0) out += '<rect class="bar-rua" x="' + x + '" y="' + yr.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hr.toFixed(1) + '"/>';
       if (hp > 0) out += '<rect class="bar-prova" x="' + x + '" y="' + yp.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hp.toFixed(1) + '"/>';
       if (he > 0) out += '<rect class="bar-est" x="' + x + '" y="' + ye.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + he.toFixed(1) + '"/>';
@@ -2674,7 +2684,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       var pct = Math.round((last - before) / before * 100);
       sum += ', ' + (pct >= 0 ? 'mais ' : 'menos ') + Math.abs(pct) + '% que a anterior';
     } else if (last > 0) {
-      sum += ', depois de uma semana sem corrida';
+      sum += tab === 'caminhada' ? ', depois de uma semana sem caminhada' : ', depois de uma semana sem corrida';
     }
     sum += '.';
     var wide = W > 340;
@@ -2685,9 +2695,9 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '</div></div>' +
       '<p class="vol-sum">' + sum + '</p>' +
       '<div class="panel chart"><div class="vol-scroll" id="vol-scroll">' +
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (wide ? W + 'px' : '100%') + '" role="img" aria-label="Quilômetros de corrida por semana">' + bars + '</svg>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:' + (wide ? W + 'px' : '100%') + '" role="img" aria-label="Quilômetros de ' + (tab === 'caminhada' ? 'caminhada' : 'corrida') + ' por semana">' + bars + '</svg>' +
       '</div></div>' +
-      '<div class="legend">' + (tab === 'ruat' || tab === 'tudo' ? '<span class="lg-r">Rua</span>' : '') + (tab === 'prova' || tab === 'tudo' ? '<span class="lg-p">Prova</span>' : '') + (tab === 'esteira' || tab === 'tudo' ? '<span class="lg-e">Esteira</span>' : '') + '</div>' +
+      '<div class="legend">' + (tab === 'caminhada' ? '<span class="lg-c">Caminhada</span>' : '') + (tab === 'ruat' || tab === 'tudo' ? '<span class="lg-r">Rua</span>' : '') + (tab === 'prova' || tab === 'tudo' ? '<span class="lg-p">Prova</span>' : '') + (tab === 'esteira' || tab === 'tudo' ? '<span class="lg-e">Esteira</span>' : '') + '</div>' +
       '';
   }
 
@@ -2782,6 +2792,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       : kv('–', 'pace médio na rua', '<em>nenhum treino na rua ainda</em>');
     h += kv(fmtTime(sum(cur, function(s){ return s.time; })), 'tempo de treino');
     h += kv(races.length + (races.length === 1 ? ' prova' : ' provas'), races.length ? esc(races.map(evoName).join(', ')) : 'nenhuma ainda');
+    var wm = groupWalks().filter(function(w){ return w.d >= curStart && w.d <= now; });
+    if (wm.length) h += kv(fmtKmShort(wm.reduce(function(a, w){ return a + w.km; }, 0)) + ' km', 'de caminhada, em ' + wm.length + (wm.length === 1 ? ' caminhada' : ' caminhadas') + ' <i class="ev-nb">(fora dos km de corrida)</i>');
     return '<h2 class="first">' + cap1(mName) + ' em números</h2><div class="panel ev-pad"><div class="ev-m">' + h + '</div>' +
       '<p class="ev-note">Km e treinos comparam com os mesmos dias de ' + pName + '. O pace compara com ' + pName + ' inteiro.</p></div>';
   }
@@ -2886,6 +2898,26 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   }
 
   function painelLine(){ return ''; }
+  /* Evolução, Caminhada (12/2026): the walks that count (2 km or 20 min), on their own: km per week and
+     the list, with pace and speed. Kept apart from the runs so they don't change the running volume or pace. */
+  function walkEvo(){
+    var ws = groupWalks().sort(function(p, q){ return p.d - q.d; });
+    if (!ws.length) return '<div class="msg"><strong>Nenhuma caminhada ainda</strong>Caminhadas de 2 km ou 20 minutos entram aqui assim que chegam ao Strava.</div>';
+    var km = ws.reduce(function(a, w){ return a + w.km; }, 0), sec = ws.reduce(function(a, w){ return a + w.time; }, 0);
+    var html = '<p class="vol-sum">Ritmo médio: <strong>' + fmtOff(sec / km) + ' por km</strong> (' + fmtSpd(sec / km) + ').</p>';
+    html += '<h2>Volume semanal</h2>' + volumeSection(ws);
+    var hl = ws.slice().reverse(), shown = histAll ? hl : hl.slice(0, 10);
+    html += '<h2>Caminhadas <span class="h2-n">' + ws.length + '</span></h2>' +
+      '<div class="tbl-wrap"><table class="tbl hist-tbl"><thead><tr><th>Data</th><th class="num">Km</th><th class="num">Tempo</th><th class="num">Ritmo por km</th></tr></thead><tbody>' +
+      shown.map(function(w, i){
+        var z = i % 2 ? ' zb' : '', dow = DOW[w.d.getDay()], pace = w.time / w.km;
+        return '<tr class="h-main' + z + '"><td><span class="t-lbl"><span class="o o-c"></span>' + fmtDate(w.d).replace(/^[^,]+, /, '') + '</span></td>' +
+          '<td class="t-n">' + fmtKm(w.km) + '</td><td class="t-n">' + fmtTime(w.time) + '</td><td class="t-n">' + fmtPace(pace) + '</td></tr>' +
+          '<tr class="h-det' + z + '"><td colspan="4"><span class="t-sub">' + dow.charAt(0).toUpperCase() + dow.slice(1) + ', ' + fmtSpd(pace) + '</span></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (hl.length > shown.length ? '<button type="button" class="btn more-btn" data-hall="1">Ver todas (' + hl.length + ')</button>' : '');
+    return html;
+  }
   function histRow(s){
     var tags = [];
     if (s.race) tags.push('<span class="tg">Prova: ' + esc(raceShort(s)) + '</span>');
@@ -4205,7 +4237,10 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var n = { esteira: 0, ruat: 0, prova: 0, tudo: sessions.length };
     sessions.forEach(function(s){ if (s.env === 'esteira') n.esteira++; else if (s.race) n.prova++; else n.ruat++; });
     var names = { esteira: 'Esteira', ruat: 'Rua', prova: 'Prova', tudo: 'Tudo' };
-    return '<div class="env-seg" role="group" aria-label="Filtro">' + TABS.map(function(t){
+    var tabs = TABS;
+    // Evolução (12/2026): walks get their own button, never mixed with the runs; "Tudo" there is all the runs.
+    if (view === 'evolucao') { tabs = TABS.concat(['caminhada']); names.tudo = 'Corrida'; names.caminhada = 'Caminhada'; n.caminhada = groupWalks().length; }
+    return '<div class="env-seg' + (tabs.length > 4 ? ' env-5' : '') + '" role="group" aria-label="Filtro">' + tabs.map(function(t){
       return '<button type="button" class="env-' + t + '" data-env="' + t + '" aria-pressed="' + (t === tab) + '">' +
         '<span>' + names[t] + '</span><span class="count">' + n[t] + '</span></button>';
     }).join('') + '</div>';
@@ -4263,7 +4298,9 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       return html + (all.length ? summaryPanel(all) : marcosCard(all)) + challengesSection(all);
     }
 
+    if (tab === 'caminhada' && view !== 'evolucao') tab = 'tudo';
     if (view === 'evolucao') html += evoTop(all);
+    if (view === 'evolucao' && tab === 'caminhada') return html + '<h2>Treinos por tipo</h2>' + envSeg() + walkEvo();
     var a = analyze(state.sessions, tab);
     var list = a.list;
     if (view === 'evolucao') html += '<h2>Treinos por tipo</h2>';
