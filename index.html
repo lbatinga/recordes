@@ -72,8 +72,8 @@ window.va = window.va || function(){ (window.vaq = window.vaq || []).push(argume
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0B0F14; --surface:#141A21; --ink:#F3F6F8; --muted:#9AA7B4; --line:#2A3440;
-    --bib:#141A21; --bib-ink:#F3F6F8; --bib-muted:#9AA7B4; --bib-line:#2A3440;
+    --bg:#0B0F14; --surface:#141A21; --ink:#F3F6F8; --muted:#B0BBC7; --line:#2A3440;
+    --bib:#141A21; --bib-ink:#F3F6F8; --bib-muted:#B0BBC7; --bib-line:#2A3440;
     --rua:#2EC4D6; --esteira:#FFB224; --prova:#FF6B35; --caminhada:#6EE7B7;
     --rec:#FF6A62; --ok:#3FCB8B; --focus:#D4F53C; --band-ink:#2A3440; --prova-txt:#FF8A5C; --surface-2:#1C242D; --zebra:rgba(255,255,255,.035);
     --volt-txt:#D4F53C; --laranja-txt:#FF8A5C;
@@ -84,8 +84,8 @@ window.va = window.va || function(){ (window.vaq = window.vaq || []).push(argume
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0B0F14; --surface:#141A21; --ink:#F3F6F8; --muted:#9AA7B4; --line:#2A3440;
-  --bib:#141A21; --bib-ink:#F3F6F8; --bib-muted:#9AA7B4; --bib-line:#2A3440;
+  --bg:#0B0F14; --surface:#141A21; --ink:#F3F6F8; --muted:#B0BBC7; --line:#2A3440;
+  --bib:#141A21; --bib-ink:#F3F6F8; --bib-muted:#B0BBC7; --bib-line:#2A3440;
   --rua:#2EC4D6; --esteira:#FFB224; --prova:#FF6B35; --caminhada:#6EE7B7;
   --rec:#FF6A62; --ok:#3FCB8B; --focus:#D4F53C; --band-ink:#2A3440; --prova-txt:#FF8A5C; --surface-2:#1C242D; --zebra:rgba(255,255,255,.035);
   --volt-txt:#D4F53C; --laranja-txt:#FF8A5C;
@@ -180,6 +180,8 @@ body{padding-bottom:calc(190px + env(safe-area-inset-bottom, 0px))}
 .coach-bar span{font-weight:700;color:var(--muted);font-size:14px}
 .coach iframe{flex:1;width:100%;border:0;background:var(--bg)}
 body.coach-open{overflow:hidden}
+.help-fab{transition:opacity .2s,transform .2s}
+.help-fab.away{opacity:0;transform:translateY(12px) scale(.85);pointer-events:none}
 .help-fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 body.login .help-fab,body.login #logout{display:none}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom, 0px)}
@@ -330,7 +332,7 @@ details.sec[open] .sec-i::before{content:"−"}
 /* segmented controls */
 .seg{display:inline-flex;gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{border:0;background:transparent;padding:6px 14px;border-radius:999px;font-weight:700;font-size:15px;cursor:pointer;color:var(--muted);min-height:36px;white-space:nowrap}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed="true"]{background:var(--volt);color:var(--onfill)}
 .goal-seg{display:flex;max-width:100%;overflow-x:auto;margin:2px 0 14px;position:relative;scrollbar-width:none}
 .goal-seg::-webkit-scrollbar{display:none}
 
@@ -604,7 +606,10 @@ details.sec[open] .sec-i::before{content:"−"}
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-top:10px}
 .pod div{flex:1;max-width:110px;border-radius:8px 8px 0 0;text-align:center;padding:8px 4px 6px;font-family:var(--font-num);font-weight:700;font-size:16px;color:var(--onfill)}
 .pod b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.05}
-.pod .p1{background:#EDBE4C;min-height:150px}.pod .p2{background:#C3CAD2;min-height:128px}.pod .p3{background:#C9783A;min-height:114px}
+.pod div{background:linear-gradient(180deg,var(--surface-2),var(--surface));color:var(--ink);border:2px solid;border-bottom:0}
+.pod .p1{border-color:#EDBE4C;min-height:150px}.pod .p2{border-color:#C3CAD2;min-height:128px}.pod .p3{border-color:#C9783A;min-height:114px}
+.pod .p1 b{color:#EDBE4C}.pod .p2 b{color:#C3CAD2}.pod .p3 b{color:#E0955A}
+.pod .av{border-color:currentColor}
 .podw{padding:12px 14px;display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
 
 .chart{padding:10px 8px 6px}
@@ -905,7 +910,7 @@ html,body{overscroll-behavior-y:contain}
 .wt-hi{top:-2px}.wt-lo{bottom:-2px}
 .wt-dates{display:flex;justify-content:space-between;margin:2px 0 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .wt-seg{margin-top:12px}
-.wt-spark polyline{fill:none;stroke:var(--muted);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.wt-spark polyline{fill:none;stroke:var(--volt-txt);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .wt-spark circle{fill:var(--ink)}
 .wt-sub{margin:6px 0 0;font-size:15px;color:var(--muted)}
 .wt-sub b{color:var(--ink)}
@@ -1075,7 +1080,7 @@ h2{font-family:var(--font-ui);font-weight:700;font-size:19px;line-height:1.25;le
 .h2-n{font-size:16px;font-weight:600}
 .sec-t{font-family:var(--font-ui);font-weight:700;font-size:17px;line-height:1.25}
 .h3,.ch-title{font-family:var(--font-ui);font-weight:700;font-size:16px}
-.un{font-size:max(11px,.5em);font-weight:700;letter-spacing:0;margin:0 .06em 0 .03em;opacity:.58}
+.un{font-size:max(12px,.56em);font-weight:700;letter-spacing:0;margin:0 .14em 0 .08em;opacity:.7}
 
 /* one color, one meaning: blue = race, red = record, green = good */
 details.mini > summary{color:var(--link)}
@@ -2442,16 +2447,17 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     // The cards already say the streak and 2/3; the line below only adds what they don't.
     var wkSub = mix + (st.pausedNow ? 'Semana pausada: ' + esc(st.pausedNow)
       : miss <= 0 ? ''
-      : (miss === 1 ? 'Falta 1 treino' : 'Faltam ' + miss + ' treinos') + (st.current ? ' pra manter ' + seq + '.' : ' pra começar uma sequência.'));
-    var C = 94.25, n = Math.min(st.thisWeek, WEEK_PLAN), seg = C / WEEK_PLAN;
+      : '');
+    var C = 94.25, n = Math.min(st.thisWeek, WEEK_TARGET), seg = C / WEEK_TARGET;
     var ring = '<svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="rb" cx="18" cy="18" r="15" fill="none" stroke-width="5"/>' +
-      (n ? '<circle class="' + (n > WEEK_TARGET ? 'rf' : 'rf') + '" cx="18" cy="18" r="15" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (seg * n - (n < WEEK_PLAN ? 1.5 : 0)).toFixed(2) + ' ' + C + '" transform="rotate(-90 18 18)"/>' : '') + '</svg>';
+      (n ? '<circle class="rf" cx="18" cy="18" r="15" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (seg * n - (n < WEEK_TARGET ? 1.5 : 0)).toFixed(2) + ' ' + C + '" transform="rotate(-90 18 18)"/>' : '') + '</svg>';
     var best = st.best && st.best.len ? 'Recorde: ' + st.best.len + (st.best.len === 1 ? ' semana' : ' semanas') : 'Semanas com 2 treinos';
     return levelCard(st) +
       '<div class="wk2"><section class="panel seq" aria-label="Sequência"><p class="k-tag">' + ICON_FIRE + 'Sequência</p><p class="k-num">' + st.current + '<small>' + (st.current === 1 ? 'semana' : 'semanas') + '</small></p><p class="k-sub">' + best + '</p></section>' +
       '<section class="panel" aria-label="Missão da semana"><p class="k-tag">Missão da semana</p><div class="ringw">' + ring +
-        '<div><p class="k-num" style="font-size:32px">' + Math.min(st.thisWeek, 99) + '/' + WEEK_PLAN + '</p><p class="k-sub">' + (miss <= 0 ? 'garantida' : '2 treinos até sábado') + '</p></div></div>' +
-        '<p class="k-xp">' + (miss <= 0 ? '+' + XP_RULES.week + ' XP garantidos' : '+' + XP_RULES.week + ' XP ao fechar') + '</p></section></div>' +
+        '<div><p class="k-num" style="font-size:32px">' + Math.min(st.thisWeek, WEEK_TARGET) + '/' + WEEK_TARGET + '</p><p class="k-sub">' + (miss <= 0 ? 'cumprida' : (miss === 1 ? 'falta 1' : 'faltam ' + miss) + ' até sábado') + '</p></div></div>' +
+        '<p class="k-xp">' + (miss <= 0 ? '+' + XP_RULES.week + ' XP e a sequência garantidos' : '+' + XP_RULES.week + ' XP e mantém a sequência') + '</p>' +
+        (miss <= 0 ? '<p class="k-sub">' + (st.thisWeek >= WEEK_PLAN ? 'Meta do plano, 3 treinos: cumprida.' : 'Extra: o 3º treino é a meta do plano.') + '</p>' : '') + '</section></div>' +
       (wkSub.trim() ? '<p class="wk-note">' + wkSub.trim() + '</p>' : '<div style="height:8px"></div>');
   }
   function monthLanes(){
@@ -2637,6 +2643,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (!s) return '<div class="rr rr-empty"><div class="rr-h"><span class="rr-l"><span class="t-lbl">' + REC_SHORT[r.id] + '</span></span><span class="t-sub">' + (r.id === 'trot' && tab === 'esteira' ? 'só na rua' : 'ainda não tem') + '</span></div></div>';
     var v = recVal(r, s);
     var head = '<span class="rr-l"><span class="t-lbl">' + REC_SHORT[r.id] + '</span>' +
+      (r.id === 'trot' ? '<span class="t-sub rr-why">O maior trecho sem cair pra ritmo de caminhada.</span>' : '') +
       '<span class="t-sub"><span class="o ' + origCls(s) + '"></span>' + shortDate(s) + (s.race ? ', ' + esc(raceShort(s)) : '') + '</span></span>' +
       '<span class="t-val">' + v[0] + (v[1] ? '<small>' + v[1] + '</small>' : '') + '</span>';
     var top = recTop(r, list);
@@ -3257,7 +3264,6 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '<p class="ch-title">Constância</p>' +
       '<div class="ch-top"><span class="ch-num">' + st.current + '</span><span class="ch-txt">' + (st.current === 1 ? 'semana seguida' : 'semanas seguidas') + '</span></div>' +
       '<div class="wk-row"><span>Esta semana: ' + Math.min(st.thisWeek, 99) + (st.thisWeek === 1 ? ' treino' : ' treinos') + '</span><span class="wk-dots">' + dots + '</span></div>' +
-      (weekWalkMix(st) ? '<p class="ch-note">' + weekWalkMix(st).trim() + '</p>' : '') +
       (bestTxt ? '<p class="ch-note">' + bestTxt + '</p>' : '') +
       pauseBlock() +
       pushControl() +
@@ -4718,6 +4724,15 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   $('#help-btn').addEventListener('click', openHelp);
+  // The "?" button hides while the page scrolls and comes back when it stops, so it never sits on data.
+  (function(){
+    var t = null;
+    window.addEventListener('scroll', function(){
+      var f = $('#help-fab'); if (!f) return;
+      f.classList.add('away'); clearTimeout(t);
+      t = setTimeout(function(){ f.classList.remove('away'); }, 700);
+    }, { passive: true });
+  })();
   /* Aparência (09/12/2026): escuro (the default), claro or automático (follows the phone), saved on this phone. */
   var TEMAS = ['dark', 'light', 'auto'], TEMA_TXT = { auto: 'automático', light: 'claro', dark: 'escuro' };
   function temaAtual(){ try { var t = localStorage.getItem('rc-theme'); return TEMAS.indexOf(t) > -1 ? t : 'dark'; } catch (e) { return 'dark'; } }
