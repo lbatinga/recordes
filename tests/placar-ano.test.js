@@ -22,7 +22,7 @@ function ano(meses, niveis) {
   app.ev(`groupHist=${JSON.stringify(hist)}; groupOrder=${JSON.stringify(order)}; groupTies=${JSON.stringify(ties)}; groupClosed=legacyClosed(groupHist); duoHist={}; GROUP_SINCE={};`);
   const antes = app.ev('JSON.stringify([groupHist, groupOrder, groupTies])');
   const html = app.ev('grupoTab()');
-  const txt = (x) => x.replace(/<span class="av[^"]*"[^>]*>.*?<\/span>/g, '').replace(/<span class="fz">.*?<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const txt = (x) => x.replace(/<span class="cr"[^>]*>[\s\S]*?<\/span>/g, '🏆').replace(/<span class="av[^"]*"[^>]*>.*?<\/span>/g, '').replace(/<span class="fz">.*?<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const linha = (/<p class="yr-det">(Empate em[\s\S]*?)<\/p>/.exec(html) || [])[1];
   const lista = (/<ol class="yr-rank">([\s\S]*?)<\/ol>/.exec(html) || ['', ''])[1];
   const depois = JSON.parse(app.ev('JSON.stringify([groupHist, groupOrder, groupTies])'));

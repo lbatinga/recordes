@@ -17,7 +17,7 @@ function card(now, extraHist, extraOrd) {
   app.ev(`groupHist=${JSON.stringify(Object.assign({}, HIST, extraHist))}; groupOrder=${JSON.stringify(Object.assign({}, ORD, extraOrd))};
     groupTies={}; groupClosed={}; GROUP_SINCE={"2042337709":"2026-10-04"};`);
   const h = app.ev('grupoTab()');
-  return { app, txt: (h.match(/<article class="bib yr">[\s\S]*?<\/article>/) || [''])[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') };
+  return { app, txt: (h.match(/<article class="bib yr">[\s\S]*?<\/article>/) || [''])[0].replace(/<span class="av[^"]*"[^>]*>.*?<\/span>/g, '').replace(/<span class="fz">.*?<\/span>/g, '').replace(/<span class="cr"[^>]*>[\s\S]*?<\/span>/g, '🏆').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') };
 }
 
 test('janeiro de 2027, antes de fechar um mês: o card mostra 2026 final, com dezembro contado e o "entrou em outubro"', () => {

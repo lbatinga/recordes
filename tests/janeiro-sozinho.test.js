@@ -79,7 +79,8 @@ test('quem só caminha: Início e Conquistas com caminhada já em dezembro; Reco
   a.setActivities([act({ start: '2026-12-07T07:00:00', type: 'Walk', name: 'Caminhada', km: 3, time: 2250 }),
     act({ start: '2026-12-09T07:00:00', type: 'Walk', name: 'Caminhada', km: 2.4, time: 1900 })], { me: { id: 555, firstname: 'Jheffeson' } });
   a.ev('view = "inicio"'); let h = a.ev('body()');
-  assert.match(h, /Última caminhada/); assert.match(h, /passa a contar na semana e na Constância do Grupo em janeiro de 2027/);
+  assert.match(h, /Última caminhada/);
+  assert.doesNotMatch(h, /passa a contar na semana e na Constância do Grupo em janeiro de 2027/, 'o aviso de dezembro fica só junto da semana');
   assert.match(h, /2 caminhadas fora da conta: caminhada passa a contar em janeiro/);
   a.ev('view = "conquistas"'); h = a.ev('body()');
   assert.match(h, /aria-label="Constância"/); assert.doesNotMatch(h, /Nenhum treino ainda/);
