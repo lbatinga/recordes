@@ -137,6 +137,9 @@ async function snapshotWeight(aid: number, scope: string): Promise<{ scopeOk: bo
   if (!scope.includes('profile:read_all')) return { scopeOk: false, points };
   // deno-lint-ignore no-explicit-any
   const a: any = await stravaGet(aid, '/athlete');
+  // The photo changes on Strava without a new login: keep it current (visual 2026-12, the group's faces).
+  const pic = a?.profile_medium ?? a?.profile ?? null;
+  if (typeof pic === 'string' && /^https:\/\//.test(pic)) await sb.from('athletes').update({ profile: pic }).eq('athlete_id', aid);
   const kg = typeof a?.weight === 'number' ? Math.round(a.weight * 10) / 10 : 0;
   if (!(kg > 20 && kg < 400)) return { scopeOk: true, points };
   // Strava keeps only the latest weight, with no date. A value equal to the last one
