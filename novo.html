@@ -574,6 +574,20 @@ details.sec[open] .sec-i::before{content:"−"}
 .mc2-flag{position:absolute;right:-24px;top:-6px;width:18px;height:22px;background:conic-gradient(var(--ink) 0 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0) 0 0/9px 9px;border-left:2px solid var(--ink)}
 .mc2-n{display:flex;justify-content:space-between;margin:4px 26px 0 0;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .mc2-n b{color:var(--ink);font-family:var(--font-num);font-size:14px}
+.go-with{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:15px;font-weight:600}
+.gw-f{display:inline-flex}
+.gw-f .av-s{margin-right:-8px;border-color:var(--bib)}
+.gw-f .av-s:last-child{margin-right:4px}
+.pr-body{position:relative}
+.fin{position:absolute;right:16px;top:6px;display:flex;flex-direction:column;align-items:center;width:52px}
+.fin svg{width:48px;height:60px}
+.fin .fr{fill:var(--prova)}
+.fin .fd{fill:#C3CAD2}
+.fin .fi{fill:#E6EAEE;stroke:#9AA3AD;stroke-width:1}
+.fin text{font-family:var(--font-num);font-weight:800;font-size:12px;fill:#15181C}
+.fin-pr .fd{fill:#EDBE4C}.fin-pr .fi{fill:#F7DA86;stroke:#B9861C}
+.fin b{font-family:var(--font-num);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--rec);margin-top:1px}
+.pr-body .bib-num.time{padding-right:60px}
 .pod{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-top:10px}
 .pod div{flex:1;max-width:110px;border-radius:8px 8px 0 0;text-align:center;padding:8px 4px 6px;font-family:var(--font-num);font-weight:700;font-size:16px;color:var(--onfill)}
 .pod b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.05}
@@ -2312,6 +2326,21 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     }
     return out;
   }
+  /* Provas (visual 2026-12). Who from the group is registered for the same race (same date and km,
+     from the races each one keeps), with faces; and a finisher medal on every past race, gold when it
+     beat the record of the time. */
+  function goingWith(date, km){
+    var g = (group || []).filter(function(x){ return (x.races || []).some(function(r){ return r.date === date && Number(r.km) === Number(km); }); });
+    if (!g.length) return '';
+    return '<p class="go-with"><span class="gw-f">' + g.map(function(x){ return avatarHtml({ pic: x.profile, name: x.firstname, nick: x.nick }, 'av-s'); }).join('') + '</span>' +
+      'Vai junto: ' + esc(joinPt(g.map(function(x){ return x.nick || x.firstname || 'Atleta'; }))) + '</p>';
+  }
+  function finisherMedal(km, pr){
+    var lbl = (Math.round(km * 10) / 10).toString().replace('.', ',') + 'K';
+    return '<span class="fin' + (pr ? ' fin-pr' : '') + '" role="img" aria-label="Medalha de ' + lbl + (pr ? ', com recorde' : '') + '">' +
+      '<svg viewBox="0 0 48 60" aria-hidden="true"><path class="fr" d="M14 0h8l6 16h-8zM34 0h-8l-6 16h8z"/><circle class="fd" cx="24" cy="36" r="20"/><circle class="fi" cx="24" cy="36" r="15"/>' +
+      '<text x="24" y="41" text-anchor="middle">' + lbl + '</text></svg>' + (pr ? '<b>recorde</b>' : '') + '</span>';
+  }
   function nextRaceCard(up){
     if (!up || !up.length) return '';
     var x = up[0], r = x.r;
@@ -2321,7 +2350,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       '<div class="bib-body">' +
         '<div class="race-days"><p class="bib-num">' + (x.days === 0 ? 'Hoje' : x.days) + '</p><span class="st-k">' + (x.days === 0 ? 'é dia de prova' : x.days === 1 ? 'dia' : 'dias') + '</span></div>' +
         '<p class="bib-sub">' + fmtDate(x.d) + (r.time ? ', largada às ' + r.time.replace(':', 'h') : '') + '</p>' +
-        targetBlock(keyForKm(r.km), r.km) +
+        goingWith(r.date, r.km) + targetBlock(keyForKm(r.km), r.km) +
         (later.length ? '<p class="bib-note">Depois: ' + later.join(' · ') + '</p>' : '') +
       '</div><div class="bib-foot"></div></article>';
   }
@@ -3587,7 +3616,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         var splitTbl = splitsTable(doc);
         return '<article class="bib past-race">' +
           '<div class="band band-prova"><span>' + esc(name) + '</span><span class="bd">' + (info.km ? fmtKmShort(info.km) + ' km' : fmtKm(s.km) + ' km') + '</span></div>' +
-          '<div class="bib-body">' +
+          '<div class="bib-body pr-body">' + finisherMedal(distKm, !!(ctx && ctx.before && resT < ctx.before.t)) +
             '<p class="bib-num time">' + (info.chip > 0 ? fmtOff(resT) : fmtTime(resT)) + '</p>' +
             '<p class="bib-sub">' + (info.chip > 0 ? 'Tempo oficial nos ' : 'Tempo nos ') + fmtKmShort(distKm) + ' km · ' + fmtDate(s.d) + (local ? ', ' + esc(local) : '') + '</p>' +
             '<div class="bib-stats' + (info.bib ? '' : ' two') + '">' +
@@ -3748,7 +3777,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
         '<div class="bib-body">' +
           '<div class="race-days"><p class="bib-num">' + (days === 0 ? 'Hoje' : days) + '</p><span class="st-k">' + (days === 0 ? 'é dia de prova' : days === 1 ? 'dia' : 'dias') + '</span></div>' +
           '<p class="bib-sub">' + fmtDate(d) + ', ' + esc(r.local && r.local !== 'A confirmar' ? r.local : 'local a confirmar') + '</p>' +
-          targetBlock(k, r.km) + '<table class="tbl era-tbl"><tbody>' + rows + '</tbody></table>' +
+          goingWith(r.date, r.km) + targetBlock(k, r.km) + '<table class="tbl era-tbl"><tbody>' + rows + '</tbody></table>' +
           (fc ? '<p class="bib-note wx">' + WX_ICON + 'Previsão' + (r.time ? ' às ' + r.time.replace(':', 'h') : ' do dia') + ': ' + fc + '</p>' : '') +
           (r.kit ? '<p class="bib-note kit"><b>Kit:</b> ' + esc(r.kit) + '</p>' : '') +
           (r.note ? '<p class="rc-note">' + esc(r.note) + '</p>' : '') +
