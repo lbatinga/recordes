@@ -591,6 +591,11 @@ details.sec[open] .sec-i::before{content:"−"}
 .mc2-n b{color:var(--ink);font-family:var(--font-num);font-size:14px}
 .go-with{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:15px;font-weight:600}
 .gw-f{display:inline-flex}
+.ran-with{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}
+.rw-h{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rw-p{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:16px}
+.rw-n{font-weight:600;flex:1}
+.rw-t{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:18px;font-weight:600}
 .gw-f .av-s{margin-right:-8px;border-color:var(--bib)}
 .gw-f .av-s:last-child{margin-right:4px}
 .pr-body{position:relative}
@@ -2371,6 +2376,21 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     return '<p class="go-with"><span class="gw-f">' + g.map(function(x){ return avatarHtml({ pic: x.profile, name: x.firstname, nick: x.nick }, 'av-s'); }).join('') + '</span>' +
       'Vai junto: ' + esc(joinPt(g.map(function(x){ return x.nick || x.firstname || 'Atleta'; }))) + '</p>';
   }
+  /* Past races (12/2026): who from the group ran the same race (same day, about the same distance, from
+     the races each one published in their summary), with face and their own time, fastest first. */
+  function ranWith(date, km){
+    var g = [];
+    (group || []).forEach(function(x){
+      var pr = ((x.summary && x.summary.pastRaces) || []).filter(function(r){ return r && r.date === date && Math.abs(Number(r.km) - km) < 0.6 && r.t > 0; })[0];
+      if (pr) g.push({ x: x, r: pr });
+    });
+    if (!g.length) return '';
+    g.sort(function(a, b){ return a.r.t - b.r.t; });
+    return '<div class="ran-with"><p class="rw-h">Correu junto</p>' + g.map(function(y){
+      return '<p class="rw-p">' + avatarHtml({ pic: y.x.profile, name: y.x.firstname, nick: y.x.nick }, 'av-s') +
+        '<span class="rw-n">' + esc(y.x.nick || y.x.firstname || 'Atleta') + '</span><span class="rw-t">' + (y.r.off ? fmtOff(y.r.t) : fmtTime(y.r.t)) + '</span></p>';
+    }).join('') + '</div>';
+  }
   function finisherMedal(km, pr){
     var lbl = (Math.round(km * 10) / 10).toString().replace('.', ',') + 'K';
     return '<span class="fin' + (pr ? ' fin-pr' : '') + '" role="img" aria-label="Medalha de ' + lbl + (pr ? ', com recorde' : '') + '">' +
@@ -3663,7 +3683,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
               '<div><span class="st-v">' + fmtPace(resT / distKm) + '</span><span class="st-k">Pace por km</span></div>' +
               '<div><span class="st-v">' + (s.hr != null ? s.hr + '<small> bpm</small>' : '--') + '</span><span class="st-k">Batimentos médios</span></div>' +
               (info.bib ? '<div><span class="st-v">' + esc(info.bib) + '</span><span class="st-k">Nº de peito</span></div>' : '') +
-            '</div>' + prs +
+            '</div>' + prs + ranWith(isoOf(s.d), distKm) +
             '<details class="mini race-more" data-sec="race-' + s.id + '"' + (expanded || openSec['race-' + s.id] ? ' open' : '') + '><summary>Ver detalhes</summary>' +
             era + splitTbl +
             '<dl class="rc-grid">' +
