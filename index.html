@@ -1349,7 +1349,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-09d';
+  var APP_VER = '2026-12-09e';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -2374,7 +2374,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var g = (group || []).filter(function(x){ return (x.races || []).some(function(r){ return r.date === date && Number(r.km) === Number(km); }); });
     if (!g.length) return '';
     return '<p class="go-with"><span class="gw-f">' + g.map(function(x){ return avatarHtml({ pic: x.profile, name: x.firstname, nick: x.nick }, 'av-s'); }).join('') + '</span>' +
-      'Vai junto: ' + esc(joinPt(g.map(function(x){ return x.nick || x.firstname || 'Atleta'; }))) + '</p>';
+      'Com ' + esc(joinPt(g.map(function(x){ return x.nick || x.firstname || 'Atleta'; }))) + '</p>';
   }
   /* Past races (12/2026): who from the group ran the same race (same day, about the same distance, from
      the races each one published in their summary), with face and their own time, fastest first. */
