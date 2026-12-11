@@ -1053,6 +1053,15 @@ span.yr-c{cursor:default}
 .nt-col .v{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
 .duo-months td.win{color:var(--ok);font-weight:800}
 .duo-months .t-sub, .duo-races .t-sub{display:block;font-weight:500}
+.pj-r{padding:12px 0;border-top:1px solid var(--line)}
+.pj-r:first-child{border-top:0;padding-top:2px}
+.pj-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 6px}
+.pj-h b{font-size:17px}
+.pj-h span{font-size:14px;color:var(--muted);white-space:nowrap}
+.pj-p{display:flex;align-items:center;gap:10px;margin:6px 0;padding-left:8px;border-left:3px solid var(--pc)}
+.pj-n{flex:1;font-weight:600;font-size:16px}
+.pj-t{display:flex;flex-direction:column;align-items:flex-end;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:19px;font-weight:600;line-height:1.1}
+.pj-g{font-size:14px;font-weight:600;color:var(--muted)}
 .duo-together .dt-top{display:flex;align-items:baseline;gap:10px}
 .duo-together .dt-n{font-family:var(--font-num);font-weight:800;font-size:44px;line-height:1}
 .duo-together .dt-t{font-weight:700}
@@ -1360,7 +1369,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-09h';
+  var APP_VER = '2026-12-11a';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -5129,6 +5138,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var hf = ev.target.closest && ev.target.closest('[data-hf]');
     if (hf) { histFilter = hf.getAttribute('data-hf'); histAll = false; render(); var nb3 = $('[data-hf="' + histFilter + '"]'); if (nb3) nb3.focus(); return; }
     if (ev.target.closest && ev.target.closest('[data-hall]')) { histAll = true; render(); return; }
+    if (ev.target.closest && ev.target.closest('[data-provall]')) { provAll = true; render(); return; }
     var b = ev.target.closest && ev.target.closest('[data-unit]');
     if (!b) return;
     var u = b.getAttribute('data-unit');
@@ -6737,15 +6747,46 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var together = '<div class="panel duo-together"><p class="ch-title">Treinos juntos, últimos 4 meses</p>' + group.map(function(g){
       return '<div class="g-tog"><span class="g-tn">' + avatarHtml({ pic: g.profile, name: g.firstname, nick: g.nick }, 'av-s') + esc(g.firstname || 'Atleta') + '</span><span class="v">' + togetherCount(mine.runs, (g.summary || {}).runs, (me && me.firstname) || '', g.firstname || '') + '</span></div>';
     }).join('') + '</div>';
-    var pr = {};
-    people.forEach(function(p){ (p.s.pastRaces || []).forEach(function(r){ (pr[r.date] = pr[r.date] || []).push({ p: p, r: r }); }); });
-    var prov = Object.keys(pr).filter(function(d){ return pr[d].length >= 2; }).sort().reverse().map(function(d){
-      var r0 = pr[d][0].r;
-      return '<tr><td><span class="t-lbl">' + esc(r0.short) + '</span><span class="t-sub">' + fmtShort(parseIso(d)) + ', ' + r0.km + ' km</span></td><td>' +
-        pr[d].map(function(x){ return esc(x.p.name) + ': ' + (x.r.off ? fmtOff(x.r.t) : fmtTime(x.r.t)) + (x.r.off ? ' (oficial)' : ''); }).join('<br>') + '</td></tr>';
-    }).join('');
+    var prov = racesTogether(people, pcol);
     return next + board + matrix + yearCard + top5k(people, pcol) + together +
-      (prov ? '<h3 class="h3">Provas juntos</h3><table class="tbl duo-races"><tbody>' + prov + '</tbody></table>' : '');
+      prov;
+  }
+  /* Provas juntos (12/2026): same rule as "Correu junto" in Provas: same day, about the same distance and,
+     when the run starts are known, the same place. Each race with everyone's face and time, fastest first,
+     and how far behind the first one each finished. */
+  var provAll = false;
+  function racesTogether(people, pcol){
+    var clusters = [];
+    people.forEach(function(p){
+      (p.s.pastRaces || []).forEach(function(r){
+        if (!r || !r.date || !(r.t > 0)) return;
+        var st = startsOn({ summary: p.s }, r.date)[0] || null;
+        var c = clusters.filter(function(c){
+          return c.date === r.date && Math.abs(c.km - Number(r.km)) < SAME_KM && !(c.ll && st && kmBetween(c.ll, st) > SAME_PLACE_KM) &&
+            !c.rows.some(function(x){ return x.p === p; });
+        })[0];
+        if (!c) { c = { date: r.date, km: Number(r.km), ll: st, rows: [] }; clusters.push(c); }
+        if (!c.ll && st) c.ll = st;
+        c.rows.push({ p: p, r: r });
+      });
+    });
+    var list = clusters.filter(function(c){ return c.rows.length >= 2; }).sort(function(a, b){ return a.date < b.date ? 1 : -1; });
+    if (!list.length) return '';
+    var shown = provAll ? list : list.slice(0, 4);
+    var nameOf = function(r){ var mine = r.rows.filter(function(x){ return x.p.mine; })[0]; return (mine || r.rows[0]).r.short; };
+    return '<article class="bib pj"><div class="band band-ink"><span>Provas juntos</span><span class="bd">' + list.length + (list.length === 1 ? ' prova' : ' provas') + '</span></div><div class="bib-body">' +
+      shown.map(function(c){
+        c.rows.sort(function(a, b){ return a.r.t - b.r.t; });
+        var t0 = c.rows[0].r.t;
+        return '<div class="pj-r"><p class="pj-h"><b>' + esc(nameOf(c)) + '</b><span>' + fmtShort(parseIso(c.date)) + ' · ' + fmtKmShort(c.km) + ' km</span></p>' +
+          c.rows.map(function(x, i){
+            var gap = x.r.t - t0;
+            return '<p class="pj-p" style="--pc:' + pcol[x.p.id] + '">' + avatarHtml(x.p, 'av-s') + '<span class="pj-n">' + esc(x.p.nick || x.p.name) + '</span>' +
+              '<span class="pj-t">' + (x.r.off ? fmtOff(x.r.t) : fmtTime(x.r.t)) + '<small class="pj-g">' + (x.r.off ? '' : 'relógio · ') + (i === 0 ? 'primeiro' : '+' + fmtOff(gap)) + '</small></span></p>';
+          }).join('') + '</div>';
+      }).join('') +
+      (list.length > shown.length ? '<button type="button" class="btn more-btn" data-provall="1">Ver todas (' + list.length + ')</button>' : '') +
+      '<p class="fine">Tempo oficial (chip) quando tem; <i>relógio</i> é o tempo do Strava.</p></div><div class="bib-foot"></div></article>';
   }
   /* Top 5K: the 10 fastest official 5 km races in the group (chip time), anyone's, the same person as
      many times as they got there. Each person's own best has their colour. Just for show: no points. */
