@@ -1369,7 +1369,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   /* Backend: Supabase Edge Function that talks to Strava for each signed-in athlete. */
   var API = 'https://npekkekabsoyoagnelsp.supabase.co/functions/v1/api';
   // App version published in the summary, so the Conferência screen can tell who still runs an older one.
-  var APP_VER = '2026-12-11b';
+  var APP_VER = '2026-12-11c';
   // Only these accounts see the Conferência item; the server checks it again on every request.
   var ADMIN_IDS = [3938024];
   var STRAVA_CLIENT_ID = '285788';
@@ -1504,6 +1504,8 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
   }
   function fmtShort(d){ return d ? d.getDate() + '/' + pad(d.getMonth()+1) : ''; }
   function otherYear(d){ return d && d.getFullYear() !== new Date().getFullYear(); }
+  // Day and month, with the year only when it isn't this year: "6/12" now, "6/12/26" from January (12/2026).
+  function fmtDM(d){ return d ? fmtShort(d) + (otherYear(d) ? '/' + String(d.getFullYear()).slice(-2) : '') : ''; }
   function fmtKm(km){ return (Math.floor(km * 100 + 1e-6) / 100).toFixed(2).replace('.', ','); }
   function fmtKmShort(km){
     if (Math.abs(km - 21.0975) < 0.01) return '21,1';
@@ -2128,7 +2130,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       var b = a.tables[D.k][0];
       return '<button type="button" role="listitem" class="rw' + (D === cur ? ' on' : '') + '" data-eff-pick="' + D.k + '" aria-pressed="' + (D === cur) + '">' +
         '<span class="rw-d">' + D.label + '</span><span class="rw-t">' + (isEstimate(b) ? '≈' : '') + (b.official ? fmtOff(b.t) : fmtTime(b.t)) + '</span>' +
-        '<span class="rw-w">' + fmtShort(b.s.d) + '</span></button>';
+        '<span class="rw-w">' + fmtDM(b.s.d) + '</span></button>';
     }).join('') + '</div>';
     // The wall above picks the distance (it took the place of the old select).
     html += effortBlock(cur, a.tables[cur.k].slice(0, 5), latest) +
@@ -2512,14 +2514,14 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     else if (trainingCounts()) vale = 'Prova ou treino na rua' + (dsr != null ? ', porque você está há ' + Math.floor(dsr / 7) + ' semanas sem prova' : '') + '.';
     else vale = 'Só prova. Treino na rua vale quando, no dia dele, já fizer 6 semanas da última prova.';
     vale += ' Esteira não vale.';
-    function one(lbl, e, note){ return lbl + ' ' + (e ? (isEstimate(e) ? '≈' : '') + fmtTime(e.t) + ' (' + fmtShort(e.s.d) + ')' + (note || '') : '—'); }
+    function one(lbl, e, note){ return lbl + ' ' + (e ? (isEstimate(e) ? '≈' : '') + fmtTime(e.t) + ' (' + fmtDM(e.s.d) + ')' + (note || '') : '—'); }
     var bests = [one('Prova:', br), one('Rua:', bt), one('Esteira:', be, ', não vale')].join('<br>');
     var metaTxt = g.lo === g.hi ? fmtTime(g.hi) + ' ou menos.' : 'De ' + fmtTime(g.lo) + ' a ' + fmtTime(g.hi) + '. Fazer ' + fmtTime(g.hi) + ' ou menos já conta.';
     var paceTxt = (g.lo === g.hi ? fmtPace(g.hi / km) : fmtPace(g.lo / km) + ' a ' + fmtPace(g.hi / km)) + ' por km.';
-    var baseTxt = g.baseT ? fmtTime(g.baseT) + (g.baseKind === 'prova' ? ', na prova' : ', em treino') + (baseD ? ' de ' + fmtShort(baseD) : '') +
+    var baseTxt = g.baseT ? fmtTime(g.baseT) + (g.baseKind === 'prova' ? ', na prova' : ', em treino') + (baseD ? ' de ' + fmtDM(baseD) : '') +
       '. A meta é de 5% a 7% mais rápida que ela, e só muda quando você bate a meta.' : '--';
     var hist = (g.history || []).slice(-3).reverse().map(function(h){
-      return fmtShort(parseIso(h.date)) + ': ' + fmtTime(h.t) + (h.kind === 'treino' ? ' em treino' : ' em prova') +
+      return fmtDM(parseIso(h.date)) + ': ' + fmtTime(h.t) + (h.kind === 'treino' ? ' em treino' : ' em prova') +
         ' (a meta era ' + (h.lo === h.hi ? fmtTime(h.hi) : fmtTime(h.lo) + ' a ' + fmtTime(h.hi)) + ')';
     });
     return '<dl class="gm-b">' +
@@ -2827,7 +2829,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var lo = Math.min.apply(null, r.map(function(x){ return x.v; })), hi = Math.max.apply(null, r.map(function(x){ return x.v; }));
     var rows = r.map(function(x){
       var w = 30 + (hi > lo ? (x.v - lo) / (hi - lo) : 0.5) * 65;
-      return '<div class="ev-fr"><span class="ev-n">' + esc(evoName(x.s)) + '<small>' + fmtShort(x.s.d) + '</small></span>' +
+      return '<div class="ev-fr"><span class="ev-n">' + esc(evoName(x.s)) + '<small>' + fmtDM(x.s.d) + '</small></span>' +
         '<span class="ev-fb"><i style="width:' + w.toFixed(0) + '%"></i></span><span class="ev-fv">' + (Math.floor(x.v * 10 + 1e-6) / 10).toFixed(1).replace('.', ',') + '</span>' +
         '<span class="ev-fs">' + Math.round(x.s.hr) + ' bpm · ' + fmtOff(x.s.pace) + '/km · ' + fmtSpd(x.s.pace) + '</span></div>';
     }).join('');
@@ -3970,7 +3972,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       var s = list[i];
       if (s.prs && s.prs.length) {
         var labels = s.prs.map(function(k){ return DIST_BY[k].label; });
-        return 'Último recorde: ' + labels[0] + (labels.length > 1 ? ' e mais ' + (labels.length - 1) : '') + ', ' + fmtShort(s.d);
+        return 'Último recorde: ' + labels[0] + (labels.length > 1 ? ' e mais ' + (labels.length - 1) : '') + ', ' + fmtDM(s.d);
       }
     }
     return '';
@@ -5861,7 +5863,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     var last = hits.length ? hits.slice().sort().pop() : null;
     return '<div class="panel duo-together"><div class="dt-top"><span class="dt-n">' + hits.length + '</span><span class="dt-t">' +
       (hits.length === 1 ? 'treino juntos' : 'treinos juntos') + '</span></div>' +
-      '<p>Nos últimos 4 meses' + (hits.length ? ', ' + week + ' nesta semana. Último: ' + fmtShort(parseLocal(last)) : '') + '.</p></div>';
+      '<p>Nos últimos 4 meses' + (hits.length ? ', ' + week + ' nesta semana. Último: ' + fmtDM(parseLocal(last)) : '') + '.</p></div>';
   }
 
   /* ---------- monthly recap card ---------- */
@@ -6503,7 +6505,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
     return '<h3 class="h3">Provas juntos</h3><table class="tbl duo-races"><thead><tr><th>Prova</th><th class="num">' + esc(myName) + '</th><th class="num">' + esc(hisName) + '</th></tr></thead><tbody>' +
       rows.map(function(r){
         var o = hp[r.date];
-        return '<tr><td><span class="t-lbl">' + esc(r.short) + '</span><span class="t-sub">' + fmtShort(parseIso(r.date)) + ', ' + r.km + ' km</span></td>' +
+        return '<tr><td><span class="t-lbl">' + esc(r.short) + '</span><span class="t-sub">' + fmtDM(parseIso(r.date)) + ', ' + r.km + ' km</span></td>' +
           '<td class="num">' + (r.off ? fmtOff(r.t) : fmtTime(r.t)) + (r.off ? '<span class="t-sub">oficial</span>' : '') + '</td>' +
           '<td class="num">' + (o.off ? fmtOff(o.t) : fmtTime(o.t)) + (o.off ? '<span class="t-sub">oficial</span>' : '') + '</td></tr>';
       }).join('') + '</tbody></table>';
@@ -6778,7 +6780,7 @@ if (location.hostname === 'lbatinga.github.io') location.replace('https://record
       shown.map(function(c){
         c.rows.sort(function(a, b){ return a.r.t - b.r.t; });
         var t0 = c.rows[0].r.t;
-        return '<div class="pj-r"><p class="pj-h"><b>' + esc(nameOf(c)) + '</b><span>' + fmtShort(parseIso(c.date)) + ' · ' + fmtKmShort(c.km) + ' km</span></p>' +
+        return '<div class="pj-r"><p class="pj-h"><b>' + esc(nameOf(c)) + '</b><span>' + fmtDM(parseIso(c.date)) + ' · ' + fmtKmShort(c.km) + ' km</span></p>' +
           c.rows.map(function(x, i){
             var gap = x.r.t - t0;
             return '<p class="pj-p" style="--pc:' + pcol[x.p.id] + '">' + avatarHtml(x.p, 'av-s') + '<span class="pj-n">' + esc(x.p.nick || x.p.name) + '</span>' +
